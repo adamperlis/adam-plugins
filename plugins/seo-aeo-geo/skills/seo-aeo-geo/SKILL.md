@@ -272,9 +272,10 @@ site easy for AI agents to find, read and use. SEO, AEO and GEO are about being 
 ARO is about an agent acting for the person. It is measured as a **score out of 100**, the share
 of scored checks that pass (twelve by default, seven for a content site), the way Cloudflare's
 scanner scores it, with the level from 0 to 5 as a second reading. It is never sold as a way to
-earn citations: there is no evidence for that. A site that runs no API or MCP server tops out at
-58 on all checks and 100 as a content site, and that is an honest finish: never publish a
-discovery file for a service that does not exist to raise the number.
+earn citations: there is no evidence for that. A site that runs no API, MCP server or agent tops
+out at 50 on all checks (6 of 12) and 86 as a content site (6 of 7), since DNS-AID records need an
+agent endpoint to point at. That is an honest finish: never publish a discovery file for a
+service that does not exist to raise the number.
 
 Every audit runs the Is It Agent Ready scan in Step 1. For the scanner commands, applying its
 results, multi-site scans, or production agent workflows, open
