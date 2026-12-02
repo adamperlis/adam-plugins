@@ -4,6 +4,24 @@ Audit and implement SEO, AEO, and GEO for websites and Ghost themes so content c
 
 Imported from [adamperlis/claude-skill-seo-aeo-geo](https://github.com/adamperlis/claude-skill-seo-aeo-geo) and packaged in this marketplace for Claude Code, Codex, and other skill-compatible agents.
 
+It also covers **ARO, agent readiness optimization**: whether an AI agent can find, read and use a site. ARO is measured as a score out of 100 (the share of scored checks that pass) plus a level from 0 to 5, by the same rules as Cloudflare's [Is It Agent Ready](https://isitagentready.com/). It is not a ranking or citation claim.
+
+## MCP server
+
+The plugin connects Zine's public agent-readiness MCP server, `https://tryzine.ai/mcp` (Streamable HTTP, no account or key), through its `.mcp.json`. It has one tool, `check_agent_readiness`: give it a public URL, optionally `site_type: "content"` for a site that runs no API or MCP server, and it returns the score, the level and the fix for each failing check. The skill calls it in the first step of every audit. For localhost and preview builds, the bundled `scripts/agent-ready.mjs` runs the same checks locally.
+
+To use the server without the plugin, add `https://tryzine.ai/mcp` as a remote MCP server in your client.
+
+## Install
+
+Claude Code:
+
+```
+/plugin install seo-aeo-geo --marketplace adamperlis/adam-plugins
+```
+
+Codex and ChatGPT desktop: `codex plugin marketplace add adamperlis/adam-plugins`, then install `seo-aeo-geo` from the Plugins Directory.
+
 ## Skills
 
 | Skill | Notes |

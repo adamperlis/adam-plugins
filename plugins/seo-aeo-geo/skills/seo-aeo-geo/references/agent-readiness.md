@@ -5,8 +5,92 @@ Use this playbook when auditing with Is It Agent Ready, improving a site's machi
 ## Establish the baseline
 
 1. Inventory the requested domains and resolve redirects. Score canonical public production sites. Track staging, intentionally private or noindex sites, retired domains, redirect-only aliases, and unreachable hosts separately so the portfolio totals are interpretable.
-2. Run the scanner on each canonical URL. Record the date, scanner or rules version when available, selected profile, final URL, raw results, and exact check names. Report Content Site and All Checks separately when both exist. Compare like-for-like runs and inspect failures at the underlying endpoint before changing code. Record checks that are inapplicable or outside your control.
+2. Run the scanner on each canonical URL (see "Run the scanner" below). Record the date, scanner or rules version when available, selected profile, final URL, raw results, and exact check names. Report Content Site and All Checks separately when both exist. Compare like-for-like runs and inspect failures at the underlying endpoint before changing code. Record checks that are inapplicable or outside your control.
 3. Measure search visibility separately. Test representative branded and unbranded questions. Record the engine, question, date, claims, source URLs and whether those sources actually support the answer. For category benchmarks, use the same checks and outcome criteria against comparable products. A scanner percentage measures the checks in that run. Category leadership and AI citation visibility require their own evidence. [Scanner](https://isitagentready.com/) · [Cloudflare scoring methodology](https://blog.cloudflare.com/agent-readiness/) · [Google's guide to generative AI search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)
+
+## Use Zine's MCP server
+
+Zine runs a public MCP server with one tool, `check_agent_readiness`. It checks a public URL with the same checks and rules as Cloudflare's Is It Agent Ready and returns the **score out of 100**, the level from 0 to 5, and the fix for each failing check. No account and no key. The seo-aeo-geo plugin connects it in Claude Code and Codex (its `.mcp.json`); in any other client add `https://tryzine.ai/mcp` as a Streamable HTTP server.
+
+- **Arguments:** `url` (for example `example.com`) and optional `site_type`: `all` (the default, twelve scored checks) or `content` (the seven foundation checks, for a site that runs no API or MCP server).
+- **Result:** markdown for the reader, plus structured content with `score`, `scoredPassed`, `scoredTotal`, `level`, `levelName`, `nextLevel`, `parts` and `checks` (each with `status`, `bucket`, `message`, `howToFix`).
+- **Without the connector**, call it over HTTP:
+
+```bash
+curl -sS -m 90 -X POST https://tryzine.ai/mcp \
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_agent_readiness","arguments":{"url":"example.com"}}}' \
+  | jq '.result.structuredContent | {score, scoredPassed, scoredTotal, level, levelName}'
+```
+
+- It reaches public sites only, and has a burst limit (a few checks a minute per caller and per site). Use the local scan below for localhost, preview and staging.
+- Checked on 2026-12-02: isitagentready.com scored 83 (10 of 12), level 4, matching the score Cloudflare's page shows.
+
+## Run the local scan first
+
+`scripts/agent-ready.mjs` in this skill's folder runs the same checks, with the same check ids and level rules, from this machine. It has no dependencies (Node 20+). Use it for the fix loop, because it reaches what the hosted scanner cannot: localhost, preview deployments and staging.
+
+```bash
+SCAN=<this skill folder>/scripts/agent-ready.mjs   # e.g. ~/.claude/skills/seo-aeo-geo or the plugin's skills/seo-aeo-geo
+node $SCAN http://localhost:3000                    # readable report, failures sorted into the three buckets
+node $SCAN http://localhost:3000 --plan             # markdown fix list with the exact robots.txt block
+node $SCAN http://localhost:3000 --page /pricing    # fetch-as-agent test on more pages (repeatable)
+node $SCAN https://www.example.com --remote         # also runs the hosted scan and lists where they disagree
+node $SCAN https://www.example.com --json --out "$OUT/local.json"
+node $SCAN https://preview.example.com --min-level 3   # exit 1 below that level, for CI
+```
+
+- **It also checks three things the hosted scanner does not:** which bots robots.txt turns away (search, user-initiated and training reported separately), what each agent's user agent is actually served compared with a browser, and discovery routes that answer 200 with the HTML page (the soft 404 every single-page app has).
+- **Policy lives in one place.** The `POLICY` block at the top of the script holds the Content-Signal values and any training crawlers to block. `--plan` generates the robots.txt text from it; `--signals search=yes,ai-input=yes,ai-train=no` overrides it for one run. These are the site owner's decisions. Confirm them before shipping a robots.txt, and never infer them.
+- **Score and site type.** It prints the score out of 100 (`--site-type content` for the seven foundation checks) and the level. A scored check it cannot run here, such as DNS-AID on localhost or WebMCP tools registered by a script, counts as not passing and is named in the report.
+- **Limits.** The level is the All Checks level. It reads served HTML, so WebMCP tools registered by a script come back `unableToCheck`. Auth.md is a partial check. Commerce checks are not run. The hosted scan stays the score of record for a production URL.
+- **Drift.** `--remote` names any check where the two scanners disagree and any hosted check the script does not know. When that happens, read `https://isitagentready.com/llms-full.txt` and update the script.
+
+## Run the hosted scanner
+
+Cloudflare's API returns the level and every check, but not the score its page shows. Work the score out from the checks (passing scored checks over scored checks), or run the local scan with `--remote`, which does it for you. No key is needed. Behavior below was observed on 2026-11-08 and rechecked on 2026-12-02; if a call fails or the shape changed, read `https://isitagentready.com/llms.txt` and adapt.
+
+```bash
+OUT=<scratchpad>/agent-ready; mkdir -p "$OUT"
+SITE=https://www.example.com
+# All Checks, structured JSON (the score of record)
+curl -sS -m 90 -X POST https://isitagentready.com/api/scan \
+  -H 'content-type: application/json' -d "{\"url\":\"$SITE\"}" -o "$OUT/all.json"
+# Content Site profile (fewer checks; a content site often scores higher here)
+curl -sS -m 90 -X POST https://isitagentready.com/api/scan \
+  -H 'content-type: application/json' -d "{\"url\":\"$SITE\",\"profile\":\"content\"}" -o "$OUT/content.json"
+# The same failures as one markdown fix list, with a guide link per check
+curl -sS -m 90 -X POST https://isitagentready.com/api/scan \
+  -H 'content-type: application/json' -d "{\"url\":\"$SITE\",\"format\":\"agent\"}" -o "$OUT/fixes.md"
+
+jq '{level, levelName, scannedAt, url}' "$OUT/all.json"
+jq -r '.checks | to_entries[] | .key as $c | .value | to_entries[] | "\($c).\(.key)\t\(.value.status)\t\(.value.message)"' "$OUT/all.json"
+jq '.nextLevel' "$OUT/all.json"   # what the next level requires, with a short prompt per check
+```
+
+- **Response:** `level` (0 to 5), `levelName`, `nextLevel` (target, requirements with `check`, `description`, `shortPrompt`, `specUrls`), and `checks` grouped as `discoverability`, `contentAccessibility`, `botAccessControl`, `discovery`, `commerce`. Each check has `status` (`pass`, `fail` or `neutral`), `message`, `details` and `evidence` (the exact requests the scanner made and what came back). Commerce checks do not count toward the score.
+- **Field names:** the live API returns camelCase (`levelName`, `scannedAt`, `nextLevel`, `isCommerce`). The scanner's own `llms-full.txt` shows snake_case; trust the response (checked 2026-12-02).
+- **Checks (24 as of 2026-12-02):** `searchForAgents`, `ard` and `personalAgentProtocol` are new since November. Informational checks that never change the level: `searchForAgents`, `webBotAuth`, `personalAgentProtocol`. The three auth checks count only toward level 5.
+- **Levels:** 1 = any 2 of robots.txt, sitemap, Link headers. 2 = AI bot rules and Content Signals. 3 = Markdown negotiation. 4 = any 1 of MCP Server Card, A2A Agent Card, Agent Skills, API Catalog. 5 = 2 of 3: Web Bot Auth, all four integration checks, one auth metadata check. A content site with no real capability to describe tops out at level 3 honestly.
+- **Profiles:** `"profile":"content"` matched the Content Site profile in testing (academyux.com scored 4 on All Checks and 5 on content). The parameter is still undocumented, and on 2026-12-02 it returned the same 24 checks, so confirm it still changes the level before quoting a Content Site number. The API profile name for "API / Application" is undocumented; record which profile each number came from.
+- **MCP alternative:** the same scan is the `scan_site` tool (argument `url`) on the Streamable HTTP server `https://isitagentready.com/mcp`.
+- **Per-check guides:** each failure in `fixes.md` links an implementation guide at `https://isitagentready.com/.well-known/agent-skills/<check>/SKILL.md`. The scanner says its fix text is AI-generated and provided as-is.
+
+## Apply the results
+
+Treat the scan as a to-do list to triage, not a script to execute.
+
+1. **Read the evidence first.** For each `fail`, look at `evidence` and fetch the endpoint yourself. A failure can be a firewall challenge, a redirect, an HTML fallback served with a 200, or a cached old response, and the fix for those is not the file the scanner asked for.
+2. **Sort every failure into one of three buckets** and show the table to the user before changing anything:
+   - **Fix now:** public crawl and retrieval (robots, sitemap, Link headers, AI bot rules, Content Signals, Markdown negotiation, llms.txt). These help every site.
+   - **Fix only if real:** discovery files (API catalog, OAuth metadata, MCP Server Card, A2A card, Agent Skills, Auth.md, WebMCP, DNS-AID). Publish one only when it describes a capability the site actually runs. A card for a service that does not exist raises the score and misleads every agent that reads it.
+   - **Out of scope:** checks that need DNS, registrar or account changes the user has not authorized, and checks that do not fit the site (OAuth on a brochure site). Record them with the reason.
+3. **Implement from the guide and the spec**, not only from the scanner's short prompt. Follow the linked SKILL.md and the spec URL, and match the project's own framework and hosting.
+4. **Loop locally until it is clean.** Run the dev server or preview, rerun `agent-ready.mjs` against it after each fix, and stop when every "fix now" check passes and the fetch-as-agent rows match the browser. Fix one check per pass so a regression is easy to place.
+5. **Verify each fix directly** (status, media type, body, headers) in preview, then on production after an authorized deploy.
+6. **Rescan production with the hosted scanner and the same profile** (`--remote` does both) and report before and after: level, the checks that changed, and any that still fail with the reason.
+
+What may be fixed without asking: only the "fix now" bucket, and only in the working tree. Content-Signal values, blocking any bot, anything in the "only if real" bucket, DNS, and every deploy need the user's decision first.
 
 ## Make useful public content easy to retrieve
 
