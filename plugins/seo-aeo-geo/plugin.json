@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "seo-aeo-geo",
-  "version": "0.2.0",
-  "description": "Audit and implement SEO, AEO, and GEO for websites and Ghost themes so content can rank and get cited by AI answers.",
+  "version": "0.4.0",
+  "description": "Audit and implement SEO, AEO, GEO and ARO (agent readiness) for websites and Ghost themes, so content can rank, get cited by AI answers and be used by AI agents. Connects Zine's agent-readiness MCP server for a score out of 100.",
   "author": {
     "name": "Adam Perlis",
     "url": "https://github.com/adamperlis"
@@ -16,14 +16,17 @@
     "geo",
     "schema",
     "ai-visibility",
-    "ghost"
+    "ghost",
+    "aro",
+    "agent-readiness",
+    "mcp"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Seo Aeo Geo",
-        "shortDescription": "Audit and implement SEO, AEO, and GEO for websites and Ghost themes so content can rank...",
-        "longDescription": "Audit and implement SEO, AEO, and GEO for websites and Ghost themes so content can rank and get cited by AI answers.",
+        "shortDescription": "SEO, AEO, GEO and agent-readiness audits, with Zine's agent-readiness MCP",
+        "longDescription": "Audit and implement SEO, AEO, GEO and ARO (agent readiness) for websites and Ghost themes, so content can rank, get cited by AI answers and be used by AI agents. Connects Zine's agent-readiness MCP server for a score out of 100.",
         "developerName": "Adam Perlis",
         "category": "Marketing",
         "capabilities": [

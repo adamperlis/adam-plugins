@@ -63,7 +63,7 @@
     },
     {
       "name": "seo-aeo-geo",
-      "description": "Audit and implement SEO, AEO, and GEO for websites and Ghost themes so content can rank and get cited by AI answers.",
+      "description": "Audit and implement SEO, AEO, GEO and ARO (agent readiness) for websites and Ghost themes, so content can rank, get cited by AI answers and be used by AI agents. Connects Zine's agent-readiness MCP server for a score out of 100.",
       "source": "./plugins/seo-aeo-geo",
       "category": "marketing"
     },

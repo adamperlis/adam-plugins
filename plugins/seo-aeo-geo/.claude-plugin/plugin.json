@@ -1,8 +1,8 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "seo-aeo-geo",
-  "description": "Audit and implement SEO, AEO, and GEO for websites and Ghost themes so content can rank and get cited by AI answers.",
-  "version": "0.2.0",
+  "description": "Audit and implement SEO, AEO, GEO and ARO (agent readiness) for websites and Ghost themes, so content can rank, get cited by AI answers and be used by AI agents. Connects Zine's agent-readiness MCP server for a score out of 100.",
+  "version": "0.4.0",
   "author": {
     "name": "Adam Perlis"
   },
@@ -15,6 +15,9 @@
     "geo",
     "schema",
     "ai-visibility",
-    "ghost"
+    "ghost",
+    "aro",
+    "agent-readiness",
+    "mcp"
   ]
 }
