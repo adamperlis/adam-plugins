@@ -24,6 +24,10 @@ For a web app, use the browser or recording tools available in the environment. 
 
 When animation timing matters, preserve the app's actual entrance, hover, and transition. Check the capture for dropped or repeated frames. Heavy scenes may need a deterministic frame-by-frame capture, if the project supports one.
 
+- **Entrances that play once on load are easy to miss.** A capture that starts after the page settles opens on the finished state. Hold the page's animation clock from before its first script runs, or start recording before navigation, so the first frame is the empty state.
+- **Motion that never stops drops frames in real time.** Physics, particles, and shaders keep the main thread busy, so a real-time recording repeats frames. Film it frame by frame on a virtual clock, and confirm every frame is distinct.
+- **Capture at device pixels for large exports.** For 2K or larger, capture at a device scale factor of 1.5 to 2 and render at the target size. Upscaling a 1080p capture only softens it.
+
 ## Edit the story
 
 - Start on the useful state or the action that leads to it.
@@ -37,5 +41,7 @@ Choose sound deliberately. A silent UI clip can work well in a feed; narration o
 ## Formats and verification
 
 Render the formats requested by the user, commonly 16:9, 4:5, 9:16, or 1:1. Reframe each one against the real UI instead of relying on automatic center cropping. Make a poster for each format from a frame that shows the feature clearly.
+
+For a looping embed on a website, cut where the scene returns to its opening state and fade the last few frames into the first, so the seam does not show. Match the size and aspect of the clip it replaces, and keep the file light.
 
 Watch every final export. Check text legibility, pointer placement, transition timing, sound, and the final outcome. Confirm the files decode and report the format, duration, and any limitation in the capture. Publishing to an external service is a separate step that follows the user's instructions.
