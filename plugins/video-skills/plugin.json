@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "video-skills",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Eleven reusable skills for planning, capturing, scripting, and finishing product, brand, creator, and social videos.",
   "author": {
     "name": "Adam Perlis",
