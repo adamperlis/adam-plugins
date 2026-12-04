@@ -34,6 +34,23 @@ It contains three skills:
 | `scroll-blur-manifesto` | Quiet editorial sections where text resolves from blur into clarity on scroll. | Lenis, GSAP ScrollTrigger, layered sharp + pre-blurred text, opacity crossfades |
 | `thermal-finger-trail` | A heat-camera field a finger smears like wet paint: a trackpad, a touch surface, a hero object to play with. | WebGL fragment shader, domain-warped fbm, pointer trail as uniforms, DialKit |
 
+## Playground demos
+
+The working code behind every experiment on [adamperlis.com/playground](https://adamperlis.com/playground/), each one a page you can open and a source you can read. They're the same files the site runs.
+
+| Demo | Made for | Try it | Source |
+|---|---|---|---|
+| Buddy lab: the site's chrome guide on dials (size, shape, chrome, face, voice) | adamperlis.com | [Open](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/buddy-lab-demo.html) | [`buddy/src/`](examples/buddy/src/): `head.js` (three.js head, springs, moods, jaw), `liquid-metal.ts` (the chrome it reflects), `buddy-lab.ts` (dials and the Web Audio voice) |
+| Thermal finger trail | Clicker's trackpad | [Open](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/thermal-finger-trail-demo.html) | [`thermal-finger-trail-demo.html`](examples/thermal-finger-trail-demo.html), and the `thermal-finger-trail` skill |
+| Inflated type: tryzine.ai's real hero, plus the scroll-blur manifesto | Zine | [Open](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/zine-hero-demo.html) | [`zine-hero-src/`](examples/zine-hero-src/): `inflated-hero.tsx` and `inflated-softbody.ts` (soft-body letters built from the font's outlines, on Matter.js), `motion.tsx`; [`zine-hero-demo.html`](examples/zine-hero-demo.html) runs them from the `zine-hero.js` bundle |
+| Rainbow text: a sentence that writes itself in thermal ink | Clicker's website | [Open](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/clicker-rainbow-demo.html) | [`clicker-rainbow-demo.html`](examples/clicker-rainbow-demo.html) |
+| Call orb: a heat orb that swells with each syllable | Walkie's call screen | [Open](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/walkie-call-orb-demo.html) | [`walkie-call-orb-demo.html`](examples/walkie-call-orb-demo.html), with Paper Shaders' heatmap in [`vendor/paper/`](examples/vendor/paper/) |
+| Photo to line drawing: a photo traced into two hands making a heart | Raquel Perlis Physical Therapy | [Open](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/photo-to-line-drawing-demo.html) | [`photo-to-line-drawing-demo.html`](examples/photo-to-line-drawing-demo.html) |
+
+`buddy/buddy-lab.js` and `zine-hero.js` are esbuild bundles (React, Matter.js and opentype.js for the hero; three.js, Paper Shaders, GSAP and DialKit for Buddy), so the pages run with no build step. Read the source folders beside them, not the bundles.
+
+**Fonts.** Two of the typefaces are commercial and aren't in this repo: OT2049 (the Zine hero's letters) and Nasalization (Clicker's wordmark). The demos load them, with Geist and Fragment Mono, from adamperlis.com, which allows that only for these GitHub Pages demos. Run a demo anywhere else and the text falls back to a system font, except the Zine hero, which needs a real font file to build its letters: point `FONT_BOLD` in `inflated-hero.tsx` (or the `fonts/OT2049-Bold.ttf` address in the bundle) at a font you're licensed to serve.
+
 ## Contained Code Example
 
 The [live demo](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/contained-ui-motion-demo.html) is a single-file HTML/CSS/JS example. You can also [view its source](examples/contained-ui-motion-demo.html). It includes:
@@ -48,7 +65,7 @@ The [live demo](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/exam
 - CDN-loaded Matter.js, DialKit, Lenis, GSAP, and ScrollTrigger
 - a reduced-motion fallback
 
-The real Zine implementation uses Next.js, React, Matter.js, `opentype.js`, Lenis, GSAP ScrollTrigger, and local fonts loaded with `next/font/local`: Geist, Fragment Mono, Inter, DM Mono, and OT2049 for the inflated hero glyphs. The contained demo loads OT2049 Bold from a sibling `Zine` checkout for local preview. The hosted example uses the open-licensed Bricolage Grotesque fallback; it does not redistribute OT2049. Before using the copied hero code in another project, replace the `@font-face` URL with a licensed font asset you can serve there. The demo uses Matter bodies, measured obstacle pockets, and hover scaling, while production Zine deforms actual font outlines through a particle lattice.
+The real Zine implementation uses Next.js, React, Matter.js, `opentype.js`, Lenis, GSAP ScrollTrigger, and local fonts loaded with `next/font/local`: Geist, Fragment Mono, Inter, DM Mono, and OT2049 for the inflated hero glyphs. The contained demo loads OT2049 Bold from a sibling `Zine` checkout for local preview. The hosted example uses the open-licensed Bricolage Grotesque fallback; it does not redistribute OT2049. Before using the copied hero code in another project, replace the `@font-face` URL with a licensed font asset you can serve there. The demo uses Matter bodies, measured obstacle pockets, and hover scaling, while production Zine deforms actual font outlines through a particle lattice. That production hero is now here too: see [Playground demos](#playground-demos).
 
 ## Invoking These Skills
 

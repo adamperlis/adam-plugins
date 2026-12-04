@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Buddy lab</title>
+    <!--
+      Buddy, the chrome guide from adamperlis.com, on DialKit's dials: his
+      size, his shape, his chrome (the liquid metal he reflects), his face
+      and his voice. The voice runs through Web Audio, so it can go robot
+      (a ring modulator) and his mouth follows how loud it is.
+
+      buddy/buddy-lab.js is an esbuild bundle (three.js, Paper Shaders,
+      GSAP, DialKit) of the readable source in buddy/src/:
+        head.js          the head: three.js, springs, moods, the jaw
+        liquid-metal.ts  the liquid-metal shader the chrome reflects
+        buddy-lab.ts     this page: the dials and the voice graph
+      buddy/voice/ holds the five lines he can say here.
+    -->
+    <link rel="stylesheet" href="buddy/buddy-lab.css" />
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: #fff;
+        color: #161615;
+        font: 15px/1.5 system-ui, -apple-system, sans-serif;
+      }
+      .lab {
+        display: grid;
+        gap: 16px;
+        min-height: 100dvh;
+        padding: 16px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      @media (min-width: 960px) {
+        .lab { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
+        /* the panel runs long; keep Buddy in view beside it */
+        .stage { position: sticky; top: 16px; height: calc(100dvh - 32px); }
+      }
+      .stage {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 26rem;
+        overflow: hidden;
+        border-radius: 1.25rem;
+        background: #f5f5f2;
+      }
+      .stage-inner { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 40px 24px; }
+      .head { width: 240px; height: 240px; }
+      .lab-line { max-width: 32ch; margin: 0; text-align: center; color: #8a8a85; transition: color 0.3s ease-out; }
+      .lab-line.is-on { color: #161615; }
+      .panel { min-height: 26rem; overflow: hidden; border-radius: 1.25rem; }
+    </style>
+  </head>
+  <body>
+    <main class="lab">
+      <div class="stage" data-lab-stage>
+        <div class="stage-inner">
+          <div class="head" data-lab-head role="img" aria-label="Buddy, a chrome head, on the dials"></div>
+          <p class="lab-line" data-lab-line>Press Say in the panel, or pick a line.</p>
+        </div>
+      </div>
+      <div class="panel" data-lab-panel></div>
+    </main>
+    <script src="buddy/buddy-lab.js"></script>
+  </body>
+</html>

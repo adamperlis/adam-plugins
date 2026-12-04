@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Zine UI Motion Contained Demo</title>
+    <style>
+      /*
+        Zine UI Motion contained demo
+
+        The hero is tryzine.ai's own: zine-hero.js beside this file is the
+        InflatedTypeBox from Zine's apps/www/src/app/inflated-hero.tsx
+        (soft-body OT2049 letters on Matter.js, outlines read with
+        opentype.js), bundled with React by esbuild and mounted into
+        #zine-hero-root. Rebuild it from the Zine repo rather than editing
+        it here. The scroll-blur manifesto below is the plain script at the
+        bottom of this file.
+
+        Real Zine stack:
+        - Next.js + React
+        - matter-js for inflated-type collision behavior
+        - opentype.js for extracting and deforming OT2049 glyph outlines
+        - Lenis for smooth scroll
+        - GSAP + ScrollTrigger for scrubbed scroll choreography
+        - next/font/local with Geist, Fragment Mono, Inter, DM Mono, and
+          OT2049-Bold.ttf for the hero glyphs
+
+        This standalone file loads DialKit, Lenis, GSAP, and ScrollTrigger
+        from CDNs. The local preview resolves Zine's OT2049
+        font from the sibling project; distributed copies should provide
+        their own licensed OT2049 file at the path below.
+      */
+
+      @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap");
+
+      /* On adamperlis.com: Zine's display face, OT2049 (licensed), from
+         fonts/ beside this file, with Bricolage Grotesque (SIL OFL) behind it */
+      @font-face {
+        font-family: "OT2049 Demo";
+        src: url("https://adamperlis.com/playground/fonts/OT2049-Bold.ttf") format("truetype");
+        font-style: normal;
+        font-weight: 700;
+        font-display: swap;
+      }
+
+      :root {
+        --electric: #0000ff;
+        --mkt-electric-fill: var(--electric);
+        --mkt-on-electric: #f5f5f5;
+        --paper: #f5f0e7;
+        --paper-2: #f7f3ec;
+        --ink: #0d0d0c;
+        --ink-mid: rgba(13, 13, 12, 0.55);
+        --rule: rgba(13, 13, 12, 0.11);
+        --blur: 10;
+        --scroll-spread: 6.2;
+        --font-sans:
+          Inter, Geist, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        --font-mono:
+          "DM Mono", "Fragment Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --font-display:
+          "OT2049 Demo", "Bricolage Grotesque", "Arial Black", Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        background: var(--paper);
+      }
+
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+        font-family: var(--font-sans);
+        text-rendering: geometricPrecision;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      .hero {
+        position: relative;
+        min-height: 100svh;
+        overflow: hidden;
+        color: white;
+        background: var(--electric);
+        isolation: isolate;
+      }
+
+      .topbar {
+        position: absolute;
+        z-index: 8;
+        top: 13px;
+        left: 50%;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        height: 34px;
+        width: min(638px, calc(100vw - 28px));
+        padding: 0 6px 0 15px;
+        border-radius: 9px;
+        color: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.24);
+        backdrop-filter: blur(16px);
+        transform: translateX(-50%);
+        font-size: 12px;
+        line-height: 1;
+      }
+
+      .wordmark {
+        margin-right: 8px;
+        font-weight: 850;
+        letter-spacing: -0.06em;
+      }
+
+      .navlinks {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        white-space: nowrap;
+        color: rgba(255, 255, 255, 0.82);
+      }
+
+      .nav-cta {
+        margin-left: auto;
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 13px;
+        color: var(--electric);
+        background: white;
+        cursor: default;
+      }
+
+      .hero-copy {
+        position: absolute;
+        z-index: 7;
+        left: 50%;
+        bottom: 40px;
+        width: min(560px, calc(100vw - 40px));
+        transform: translateX(-50%);
+        text-align: center;
+      }
+
+      .hero-copy p {
+        margin: 0;
+        color: rgba(255, 255, 255, 0.78);
+        font-size: clamp(16px, 1.35vw, 18px);
+        line-height: 1.5;
+        letter-spacing: -0.02em;
+      }
+
+      .actions {
+        display: inline-flex;
+        justify-content: center;
+        gap: 13px;
+        margin-top: 20px;
+      }
+
+      .btn {
+        min-height: 32px;
+        border: 1px solid rgba(255, 255, 255, 0.38);
+        border-radius: 7px;
+        padding: 0 16px;
+        color: white;
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .btn.primary {
+        border-color: white;
+        color: #1b1b1b;
+        background: white;
+      }
+
+      /* The real hero (zine-hero.js) draws its letters in an SVG that fills
+         the panel. It treats .mkt-topbar and every .zine-hero-obstacle as
+         walls, and fades .zine-hero-copy and the label while the first
+         word fills the screen (html[data-hero-takeover]). */
+      #zine-hero-root {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+
+      .zine-word-invisible-letter {
+        display: inline-block;
+      }
+
+      .zine-label-wash .zine-word-invisible-letter {
+        animation: zine-invisible-osc 2s 1;
+        will-change: transform, opacity, filter;
+      }
+
+      @keyframes zine-invisible-osc {
+        0% {
+          filter: blur(0);
+          opacity: 1;
+          transform: rotate(0deg) translateY(0);
+          animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.4);
+        }
+        30% {
+          filter: blur(6px);
+          opacity: 0;
+          transform: rotate(-8deg) translateY(-0.12em);
+          animation-timing-function: linear;
+        }
+        55% {
+          filter: blur(6px);
+          opacity: 0;
+          transform: rotate(6deg) translateY(0.1em);
+          animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        100% {
+          filter: blur(0);
+          opacity: 1;
+          transform: rotate(0deg) translateY(0);
+        }
+      }
+
+      @media (orientation: portrait) {
+        .zine-hero-label {
+          top: 26% !important;
+        }
+      }
+
+      @media (orientation: landscape) {
+        .zine-hero-label[data-layout="line"] {
+          top: max(108px, 14%) !important;
+        }
+      }
+
+      .mkt-topbar,
+      .zine-hero-copy,
+      span.zine-hero-label {
+        transition: opacity 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .zine-hero-cover {
+        transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      html[data-hero-takeover] .mkt-topbar,
+      html[data-hero-takeover] .zine-hero-copy,
+      html[data-hero-takeover] span.zine-hero-label,
+      html[data-hero-cover-off] .zine-hero-cover {
+        opacity: 0;
+        transition: opacity 120ms cubic-bezier(0.4, 0, 1, 1);
+      }
+
+      .manifesto {
+        min-height: 210vh;
+        padding: 0 clamp(22px, 4.6vw, 66px);
+        background:
+          radial-gradient(circle at 22% 12%, rgba(6, 0, 255, 0.075), transparent 28%),
+          var(--paper);
+      }
+
+      .manifesto-inner {
+        position: sticky;
+        top: 0;
+        min-height: 100svh;
+        display: flex;
+        align-items: center;
+      }
+
+      .manifesto-grid {
+        width: 100%;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding-top: 40px;
+        border-top: 1px solid var(--rule);
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 24px;
+      }
+
+      .chip {
+        grid-column: 1 / 5;
+        align-self: start;
+        width: fit-content;
+        border: 1px solid rgba(13, 13, 12, 0.15);
+        border-radius: 2px;
+        padding: 6px 7px;
+        color: var(--ink-mid);
+        font-family: var(--font-mono);
+        font-size: 9px;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+
+      .manifesto-copy {
+        grid-column: 5 / 12;
+        position: relative;
+        margin: 0;
+        color: var(--ink);
+        font-size: clamp(30px, 4.75vw, 74px);
+        font-weight: 400;
+        line-height: 1.03;
+        letter-spacing: -0.045em;
+        text-wrap: pretty;
+      }
+
+      .layer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.03em 0.2em;
+      }
+
+      .layer.ghost {
+        position: absolute;
+        inset: 0;
+        color: rgba(13, 13, 12, 0.32);
+        filter: blur(calc(var(--blur) * 1px));
+      }
+
+      .word {
+        display: inline-block;
+        opacity: var(--sharp, 0.14);
+        transform: translate3d(0, calc((1 - var(--sharp, 0.14)) * 13px), 0);
+        will-change: opacity, transform;
+      }
+
+      .ghost .word {
+        opacity: var(--ghost, 0);
+        transform: none;
+      }
+
+      .pill {
+        margin-inline: -0.02em;
+        border-radius: 999px;
+        padding: 0.02em 0.22em 0.09em;
+        color: white;
+        background: var(--electric);
+        letter-spacing: -0.045em;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      @media (max-width: 860px) {
+        .topbar {
+          width: calc(100vw - 24px);
+          gap: 12px;
+        }
+
+        .navlinks span:nth-child(n + 3) {
+          display: none;
+        }
+
+        .hero-copy {
+          bottom: 48px;
+        }
+
+        .manifesto-grid {
+          display: block;
+        }
+
+        .manifesto-copy {
+          margin-top: 28px;
+        }
+
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .zine-word-invisible-letter {
+          animation: none;
+        }
+
+        .word,
+        .ghost .word {
+          opacity: 1;
+          transform: none;
+        }
+
+        .layer.ghost {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="hero" aria-label="Zine inflated hero demo">
+      <nav class="topbar mkt-topbar" aria-label="Demo navigation">
+        <span class="wordmark">ZINE</span>
+        <span class="navlinks" aria-hidden="true">
+          <span>How it works</span>
+          <span>Features</span>
+          <span>Who it's for</span>
+          <span>Compare</span>
+          <span>Pricing</span>
+          <span>Docs</span>
+          <span>Sign in</span>
+        </span>
+        <button class="nav-cta">Start free</button>
+      </nav>
+
+      <h1 class="sr-only">Your site is invisible to ChatGPT, Claude, Gemini, Perplexity, Grok.</h1>
+      <div id="zine-hero-root"></div>
+
+      <div class="hero-copy zine-hero-copy">
+        <p class="zine-hero-obstacle">
+          Every week, Zine checks where you and your competitors show up in
+          search and AI answers, then drafts the fixes in your own CMS, blog and
+          newsletter. Nothing goes out until you approve it.
+        </p>
+        <div class="actions zine-hero-obstacle">
+          <button class="btn primary">Start free -></button>
+          <button class="btn">See how it works</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="manifesto" class="manifesto" aria-labelledby="manifesto-copy">
+      <div class="manifesto-inner">
+        <div class="manifesto-grid">
+          <span class="chip">Introducing Zine</span>
+          <p id="manifesto-copy" class="sr-only">
+            Your customers ask ChatGPT, Claude, Gemini, and Perplexity, then
+            take whatever answer appears. If you're not in it, you've
+            disappeared. Zine puts agents on your site, blog, newsletter, and
+            social, so you get a little more findable every week.
+          </p>
+          <div class="manifesto-copy" aria-hidden="true">
+            <div class="layer sharp"></div>
+            <div class="layer ghost"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dialkit@2.0.2/dist/vanilla/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/dialkit@2.0.2/dist/vanilla/browser.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.23/dist/lenis.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
+    <script src="zine-hero.js"></script>
+    <script>
+      // The hero runs from zine-hero.js. This script is the scroll-blur
+      // manifesto and its DialKit panel.
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const root = document.documentElement;
+      const sourceDocument = root.cloneNode(true);
+      const revealDefaults = { blur: 10, revealSpread: 6.2 };
+      let revealSettings = { ...revealDefaults, ...JSON.parse(root.dataset.revealSettings || "{}") };
+      let setWordProgress = () => {};
+      root.style.setProperty("--blur", revealSettings.blur);
+      root.style.setProperty("--scroll-spread", revealSettings.revealSpread);
+
+      async function copyComponent() {
+        const clone = sourceDocument.cloneNode(true);
+        clone.removeAttribute("style");
+        clone.dataset.revealSettings = JSON.stringify(revealSettings);
+        clone.dataset.dialkitId = `zine-reveal-${Date.now()}`;
+        clone.querySelector(".hero")?.remove();
+        clone.querySelectorAll("script[src]").forEach((script) => {
+          if (/zine-hero/.test(script.getAttribute("src"))) script.remove();
+        });
+        clone.querySelector("title").textContent = "Scroll blur reveal component";
+        await navigator.clipboard.writeText("<!doctype html>\n" + clone.outerHTML);
+      }
+
+      if (window.DialKit && document.querySelector(".manifesto")) {
+        DialKit.createDialRoot({ position: "bottom-right", theme: "dark", defaultOpen: innerWidth >= 640 });
+        const revealKit = DialKit.createDialKit("Section reveal", {
+          blur: [revealSettings.blur, 0, 24, 1],
+          revealSpread: [revealSettings.revealSpread, 2, 10, 0.1],
+          "Copy component": { type: "action" },
+        }, {
+          id: root.dataset.dialkitId || "zine-demo-reveal",
+          persist: true,
+          onAction: (path) => { if (path === "Copy component") copyComponent(); },
+        });
+        revealKit.subscribe((values) => {
+          revealSettings = values;
+          root.style.setProperty("--blur", values.blur);
+          root.style.setProperty("--scroll-spread", values.revealSpread);
+          requestAnimationFrame(() => {
+            setWordProgress(window.ScrollTrigger?.getAll()?.[0]?.progress || 0);
+          });
+        });
+      }
+
+      if (document.querySelector(".manifesto")) {
+      const manifestoText =
+        "Your customers ask ChatGPT, Claude, Gemini, and Perplexity, then take whatever answer appears. If you're not in it, you've disappeared. Zine puts agents on your site, blog, newsletter, and social, so you get a little more findable every week.";
+      const highlight = new Set([
+        "ChatGPT",
+        "Claude",
+        "Gemini",
+        "Perplexity",
+        "site",
+        "blog",
+        "newsletter",
+        "social",
+      ]);
+      const tokens = manifestoText.match(/\S+/g);
+      const sharpLayer = document.querySelector(".layer.sharp");
+      const ghostLayer = document.querySelector(".layer.ghost");
+
+      tokens.forEach((token) => {
+        const clean = token.replace(/[.,]/g, "");
+        [sharpLayer, ghostLayer].forEach((layer) => {
+          const span = document.createElement("span");
+          span.className = "word";
+          if (highlight.has(clean)) span.classList.add("pill");
+          span.textContent = token;
+          layer.append(span);
+        });
+      });
+
+      if (!reduced && window.Lenis) {
+        const lenis = new Lenis({
+          duration: 1,
+          easing: (t) => 1 - Math.pow(1 - t, 4),
+          smoothWheel: true,
+          touchMultiplier: 2,
+          wheelMultiplier: 1.35,
+        });
+        function raf(time) {
+          lenis.raf(time);
+          requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+      }
+
+      const sharpWords = [...document.querySelectorAll(".sharp .word")];
+      const ghostWords = [...document.querySelectorAll(".ghost .word")];
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      setWordProgress = (progress) => {
+        const spread = Number(getComputedStyle(root).getPropertyValue("--scroll-spread")) || 6.2;
+        sharpWords.forEach((word, index) => {
+          const start = (index / tokens.length) * 0.82;
+          const local = clamp((progress - start) * spread, 0, 1);
+          const ghost =
+            local < 0.52 ? local / 0.52 : 1 - (local - 0.52) / 0.48;
+          word.style.setProperty("--sharp", local.toFixed(3));
+          ghostWords[index].style.setProperty("--ghost", clamp(ghost, 0, 1).toFixed(3));
+        });
+      };
+
+      if (!reduced && window.gsap && window.ScrollTrigger) {
+        gsap.registerPlugin(ScrollTrigger);
+        ScrollTrigger.create({
+          trigger: ".manifesto",
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+          onUpdate: (self) => setWordProgress(self.progress),
+        });
+      } else {
+        const update = () => {
+          const section = document.querySelector(".manifesto");
+          const rect = section.getBoundingClientRect();
+          setWordProgress(clamp(-rect.top / (rect.height - innerHeight), 0, 1));
+        };
+        update();
+        addEventListener("scroll", update, { passive: true });
+        addEventListener("resize", update);
+      }
+
+      setWordProgress(0);
+      }
+    </script>
+  </body>
+</html>

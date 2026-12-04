@@ -1,0 +1,86 @@
+{
+ "Oh! Hi! I’m Buddy.": {
+  "src": "buddy/voice/ae0cb5bcb760.mp3",
+  "ms": 2350,
+  "words": [
+   0,
+   422,
+   1436,
+   1588
+  ]
+ },
+ "He built me with Claude Code, Codex and a little bit of love. Mostly the first two.": {
+  "src": "buddy/voice/7bc902efa1b4.mp3",
+  "ms": 5127,
+  "words": [
+   0,
+   108,
+   250,
+   356,
+   534,
+   853,
+   1349,
+   1916,
+   1987,
+   2093,
+   2306,
+   2377,
+   2589,
+   3578,
+   3969,
+   4089,
+   4369
+  ]
+ },
+ "That’s Adam. He made me. I’d have gone taller.": {
+  "src": "buddy/voice/04aebe0cd819.mp3",
+  "ms": 3548,
+  "words": [
+   0,
+   271,
+   987,
+   1130,
+   1774,
+   2160,
+   2273,
+   2392,
+   2670
+  ]
+ },
+ "His AI asks before it acts. I asked to be taller. Request denied.": {
+  "src": "buddy/voice/3eb5a8a40d0a.mp3",
+  "ms": 5704,
+  "words": [
+   0,
+   155,
+   619,
+   1048,
+   1297,
+   1476,
+   2333,
+   2475,
+   2796,
+   2868,
+   3010,
+   4003,
+   4790
+  ]
+ },
+ "Naked again. Don’t look. It’s all head, all the way down.": {
+  "src": "buddy/voice/9c00b7cca21b.mp3",
+  "ms": 4593,
+  "words": [
+   0,
+   670,
+   1561,
+   1811,
+   2588,
+   2778,
+   3093,
+   3646,
+   3804,
+   3922,
+   4080
+  ]
+ }
+}

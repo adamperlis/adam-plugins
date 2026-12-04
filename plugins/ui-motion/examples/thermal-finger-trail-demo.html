@@ -417,7 +417,7 @@
         await navigator.clipboard.writeText("<!doctype html>\n" + clone.outerHTML);
       }
       if (window.DialKit) {
-        DialKit.createDialRoot({ position: "bottom-right", theme: "dark", defaultOpen: false });
+        DialKit.createDialRoot({ position: "bottom-right", theme: "dark", defaultOpen: innerWidth >= 640 });
         const withValues = (cfg, vals) => Object.fromEntries(Object.entries(cfg).map(([k, v]) => {
           if (Array.isArray(v)) return [k, [vals[k], ...v.slice(1)]];
           if (v && v.type === "select") return [k, { ...v, default: vals[k] }];
