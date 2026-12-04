@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Walkie call orb</title>
+    <link rel="preload" href="walkie-orb-heat.png" as="image" fetchpriority="high" />
+    <style>
+      /*
+        The call orb: the voice orb on Walkie's call screen (walkie, branch
+        feat/walkie-voice: src/overlay/HeatOrb.tsx and CallWindow.css, ported
+        from the /calls site's heat-orb.tsx; the call script and its speech
+        envelope from src/lib/calls/simulator.ts and speech.ts)
+
+        Paper Shaders' heatmap shader (Apache-2.0, @paper-design/shaders
+        0.0.81, the version Walkie ships) runs over a pre-processed disc
+        texture (walkie-orb-heat.png, beside this file), so the heat traces a
+        round edge: orange glass whose white Fresnel rim is the shader's own
+        edge heat, on Walkie's graded colour ramp.
+
+        Whoever has the floor heats it: Walkie from one side, the other party
+        from the other, swelling with each syllable through one attack /
+        release envelope (25 / 120 ms). The call screen plays no audio, so the
+        orb pulses to the words of the line being said, and the caption
+        lights those words on the same clock.
+
+        "the call" plays the simulator's script: it rings, Walkie opens, the
+        airline answers, Walkie puts them on hold to ask you, you approve the
+        fee, and the call ends. "by hand" holds one state at one level.
+      */
+      @font-face {
+        font-family: "Geist";
+        src: url("https://adamperlis.com/playground/fonts/geist-latin.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Fragment Mono";
+        src: url("https://adamperlis.com/playground/fonts/fragment-mono-latin.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        --orb: 150px;
+        /* the glass body under the shader (.cw-orb-core); follows the ramp's body colour */
+        --core-0: #ff7a2e;
+        --core-1: #fb4501;
+        --core-2: #ea4201;
+        --core-3: #da3c01;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      /* the call screen's ground (.sim-callscreen, .cw-card): warm dark, the
+         orb's light pooled in it */
+      body {
+        overflow: hidden;
+        color: #fff;
+        background-color: #121110;
+        background:
+          radial-gradient(120% 62% at 50% 30%, rgba(251, 69, 1, 0.28) 0%, rgba(251, 69, 1, 0) 60%),
+          linear-gradient(180deg, #2b1a12 0%, #191411 55%, #121110 100%);
+        font-family: "Geist", -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      /* ---- the call screen (call-simulator.css .sim-cs) ---- */
+      .cs {
+        position: fixed; inset: 0;
+        /* a phone screen's height at most, centred, so the caption stays near the orb */
+        max-height: 640px; margin: auto;
+        display: flex; flex-direction: column; align-items: center;
+        padding: 26px 18px 34px;
+      }
+      .cs__pill {
+        padding: 5px 12px; border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+        font-size: 11px; color: rgba(255, 255, 255, 0.78);
+      }
+      .cs__who {
+        display: flex; flex-direction: column; align-items: center;
+        margin-top: clamp(24px, 8svh, 72px); text-align: center;
+      }
+      .cs__name { margin: 26px 0 0; font-size: 24px; font-weight: 400; letter-spacing: -0.02em; }
+      .cs__sub {
+        display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0;
+        font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums;
+        color: rgba(255, 255, 255, 0.62);
+      }
+      .cs__sub[data-live] { color: rgba(255, 255, 255, 0.8); }
+      /* signal strength, as call screens show it next to the timer */
+      .bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+      .bars i { width: 3px; border-radius: 1px; background: #fff; }
+      .bars i:nth-child(1) { height: 3px; }
+      .bars i:nth-child(2) { height: 5px; }
+      .bars i:nth-child(3) { height: 7px; }
+      .bars i:nth-child(4) { height: 10px; opacity: 0.35; }
+      /* what's being said: plain subtitles, no box */
+      .cs__caption {
+        display: flex; width: 100%; min-height: 64px; margin: auto 0 0;
+        align-items: flex-end; justify-content: center;
+      }
+      .cs__bubble {
+        margin: 0; max-width: 30ch; padding: 0 6px;
+        font-size: 13px; line-height: 1.45; text-align: center;
+        color: rgba(255, 255, 255, 0.86);
+        animation: cs-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      .cs__bubble > span:not(.words) {
+        display: block; margin-bottom: 2px;
+        font-family: "Fragment Mono", ui-monospace, monospace;
+        font-size: 9px; letter-spacing: 0.05em; text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.55);
+      }
+      .cs__bubble > span[data-who="walkie"] { color: #fe8d5e; }
+      .cs__bubble--note { color: #ffd1b8; }
+      /* words not said yet wait dimmed; each lights as the orb says it */
+      .words > span { transition: opacity 0.12s ease-out; }
+      .words > [data-pending] { opacity: 0.38; }
+      @keyframes cs-in { from { opacity: 0; transform: translateY(6px); } }
+
+      /* ---- the orb (CallWindow.css), values as Walkie's ----
+         The orb's box is its footprint / 0.49: the glow spills past the
+         footprint without taking layout space. */
+      .cw-orb { position: relative; display: inline-block; flex: none; pointer-events: none; width: var(--orb); height: var(--orb); }
+      .cw-orb__box {
+        position: absolute;
+        width: calc(var(--orb) / 0.49); height: calc(var(--orb) / 0.49);
+        left: calc((var(--orb) - var(--orb) / 0.49) / 2); top: calc((var(--orb) - var(--orb) / 0.49) / 2);
+      }
+      /* hidden until the shader's first live frame, then faded in: the orb
+         appears already moving, never as a blank disc */
+      .cw-orb-body { position: absolute; inset: 0; transition: opacity 0.6s ease-out; }
+      .cw-orb-body[data-ready="false"] { opacity: 0; }
+      .cw-orb-shader { position: absolute; inset: 0; isolation: isolate; }
+      .cw-orb-shader canvas { position: absolute; inset: 0; z-index: -1; display: block; width: 100%; height: 100%; }
+      .cw-orb-core, .cw-orb-still {
+        position: absolute; top: 50%; left: 50%; z-index: 0;
+        /* the shader's disc: image disc r 34/50 × scale 0.72 ≈ 49% of the box */
+        height: 49%; aspect-ratio: 1; translate: -50% -50%; border-radius: 999px;
+      }
+      /* the body under the shader, a hair smaller than the disc so the
+         shader's rim covers its edge: glass in the button orange, lit a touch low */
+      .cw-orb-core {
+        height: 48%;
+        background: radial-gradient(circle at 50% 58%, var(--core-0) 0%, var(--core-1) 45%, var(--core-2) 75%, var(--core-3) 100%);
+      }
+      /* the voice's wide glow: twice the disc, a long gradual fade. Invisible
+         at rest; the frame loop sets its opacity and scale from the voice */
+      .cw-orb-halo {
+        position: absolute; top: 50%; left: 50%; z-index: 0;
+        height: 98%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+        background: radial-gradient(closest-side,
+          rgba(251, 69, 1, 0.34) 0%, rgba(251, 69, 1, 0.34) 48%, rgba(255, 98, 26, 0.26) 58%,
+          rgba(255, 122, 46, 0.17) 67%, rgba(255, 140, 70, 0.1) 76%, rgba(255, 154, 92, 0.05) 85%,
+          rgba(255, 154, 92, 0.015) 93%, rgba(255, 154, 92, 0) 100%);
+        opacity: 0; pointer-events: none; will-change: opacity, scale;
+      }
+      /* a still amber-glass orb: there from the first frame while the shader
+         loads (so the card is never empty), and in its place without WebGL2 */
+      .cw-orb-still {
+        background: radial-gradient(circle at 50% 58%, #ffc46b 0%, #ffa63a 32%, #ff8a1f 58%, #f26a0c 82%, #e85d04 100%);
+        box-shadow: inset 0 0 0 4px rgba(255, 244, 228, 0.5);
+      }
+      .cw-orb-still[hidden] { display: none; }
+    </style>
+    <!-- served from the site (vendor/README.md); the panel's script loads after the orb (below) -->
+    <link rel="stylesheet" href="vendor/dialkit/styles.css" />
+  </head>
+  <body>
+    <main class="cs">
+      <span class="cs__pill">Walkie · AI calling for Sam</span>
+      <div class="cs__who">
+        <span class="cw-orb" aria-hidden="true">
+          <span class="cw-orb__box">
+            <span class="cw-orb-still"></span>
+            <span class="cw-orb-body" data-ready="false">
+              <span class="cw-orb-halo"></span>
+              <span class="cw-orb-core"></span>
+              <span class="cw-orb-shader"></span>
+            </span>
+          </span>
+        </span>
+        <p class="cs__name">Airline</p>
+        <p class="cs__sub" data-sub></p>
+      </div>
+      <div class="cs__caption"><p class="cs__bubble" data-caption></p></div>
+    </main>
+
+    <script type="module">
+      const root = document.documentElement;
+      // the page as written, before the panel adds itself: what "Copy component" copies
+      const source = root.cloneNode(true);
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+      const orbEl = document.querySelector(".cw-orb");
+      const orbBody = document.querySelector(".cw-orb-body");
+      const halo = document.querySelector(".cw-orb-halo");
+      const shaderHost = document.querySelector(".cw-orb-shader");
+      const stillOrb = document.querySelector(".cw-orb-still");
+      const subEl = document.querySelector("[data-sub]");
+      let captionEl = document.querySelector("[data-caption]");
+
+      const PAPER = "./vendor/paper/"; // Paper Shaders 0.0.81, from the site, not a CDN (a phone waited on it with no orb)
+      const TEXTURE = "walkie-orb-heat.png";
+      /** Disc ≈ 49% of the box. */
+      const SCALE = 0.72;
+
+      // ---- the settings. Values are Walkie's. ----
+      const STATES = ["Walkie speaking", "Airline speaking", "ringing", "waiting on you", "idle", "done"];
+      const defaults = {
+        Call: {
+          drive: { type: "select", options: ["the call", "by hand"] },
+          pace: [60, 30, 120, 1],          // ms a character takes to say (MS_PER_CHAR)
+        },
+        byHand: {
+          state: { type: "select", options: STATES },
+          level: [1, 0, 1, 0.01],          // how loud the voice is
+          syllables: true,                 // say a line, word by word; off, a steady level
+        },
+        Voice: {
+          gain: [0.55, 0, 1.5, 0.05],      // voiceGain: the call screen's 0.55; the site's big orb uses 1
+          attack: [25, 1, 200, 1],         // ms to jump into a syllable (ATTACK)
+          release: [120, 10, 800, 5],      // ms to let go between them (RELEASE)
+          swell: [0.07, 0, 0.3, 0.005],    // the orb grows by this at full voice
+          halo: [0.3, 0, 1, 0.01],         // how far the wide glow fans out (HALO_SPREAD)
+          inner: [0.4, 0, 1, 0.01],        // inner glow added at full voice
+          outer: [0.3, 0, 1, 0.01],        // outer glow added at full voice
+          contour: [0.22, 0, 1, 0.01],     // edge heat (the white rim) added at full voice
+        },
+        Heat: {
+          size: [150, 40, 320, 1],         // px: the orb's footprint (the phone's call screen: 120)
+          speed: [1, 0, 3, 0.05],          // × each state's own heat sweep
+          spin: [1, 0, 4, 0.05],           // × how fast the heat's direction turns
+        },
+        Ramp: {
+          // cold → hot. The cold end paints the outer glow, light only, fading
+          // to nothing; the body sits mid-ramp in the button orange; the edge
+          // runs hottest, so it ends in warm white
+          fade: "#ff9a5c00", haze: "#ff9a5c59", ember: "#ff7a2e", deep: "#ec4301", body: "#fb4501",
+          bright: "#ff6a22", light: "#ff9a56", peach: "#ffcba4", white: "#fff2e8",
+        },
+      };
+      const flatten = (cfg) => Object.fromEntries(Object.entries(cfg).map(([k, v]) => [
+        k,
+        Array.isArray(v) ? v[0] : v && v.type === "select" ? v.options[0] : v && typeof v === "object" ? flatten(v) : v,
+      ]));
+      function merge(a, b) {
+        const out = { ...a };
+        for (const k in b) out[k] = a[k] && typeof a[k] === "object" && !Array.isArray(a[k]) ? merge(a[k], b[k]) : b[k];
+        return out;
+      }
+      let S = flatten(defaults);
+      const embedded = root.dataset.orbSettings ? JSON.parse(root.dataset.orbSettings) : null;
+      if (embedded) S = merge(S, embedded);
+
+      // ---- the orb's states and motion (HeatOrb.tsx, as is) ----
+      const ORB_IDLE = { ring: 0, walkie: 0, them: 0, wait: 0, done: 0 };
+      const ORB = {
+        idle: ORB_IDLE,
+        ring: { ...ORB_IDLE, ring: 1 },
+        walkie: { ...ORB_IDLE, walkie: 1 },
+        them: { ...ORB_IDLE, them: 1 },
+        wait: { ...ORB_IDLE, wait: 1 },
+        done: { ...ORB_IDLE, done: 1 },
+      };
+
+      /** Phone ring cadence, 0–1: two short bursts, then a pause (3 s cycle). */
+      function ringCadence(t) {
+        const c = t % 3;
+        const burst = (start) => Math.sin(Math.PI * Math.min(1, Math.max(0, (c - start) / 0.4)));
+        return Math.max(burst(0), burst(0.6));
+      }
+
+      /** Each state's motion: the shader's clock rate, how fast the heat's
+       *  direction turns (deg/s), its inner and outer glow, its contour (the
+       *  Fresnel rim), its grain, and the side the speaker heats it from. */
+      function motionFor(m, t, still) {
+        const osc = (f, phase = 0) => (still ? 0 : Math.sin(t * f + phase));
+        if (m.walkie || m.them) {
+          const them = m.them > m.walkie;
+          return { speed: 0.95, spin: 12, inner: them ? 0.42 : 0.47, outer: 0.18, contour: them ? 0.93 : 1.03, noise: 0.25, turn: them ? 180 : 0 };
+        }
+        if (m.ring) {
+          const p = still ? 0.5 : ringCadence(t);
+          return { speed: 0.8 + 1.2 * p, spin: 6, inner: 0.42 + 0.3 * p, outer: 0.15 + 0.25 * p, contour: 0.98 + 0.22 * p, noise: 0.3 };
+        }
+        if (m.wait) {
+          // your turn: a slower, deeper breath and a quicker turn — asking
+          const b = 0.5 + 0.5 * osc(2.2);
+          return { speed: 0.7, spin: 22, inner: 0.45 + 0.2 * b, outer: 0.16 + 0.2 * b, contour: 1.03 + 0.18 * b, noise: 0.3 };
+        }
+        if (m.done) {
+          // settled, still warm: a slow simmer
+          return { speed: 0.6, spin: 5, inner: 0.42 + 0.05 * osc(0.5), outer: 0.12, contour: 0.98 + 0.05 * osc(0.33, 1), noise: 0.35 };
+        }
+        // at rest the Fresnel leads, breathing out of step with the body's heat
+        return { speed: 0.9, spin: 9, inner: 0.48 + 0.08 * osc(0.7), outer: 0.18 + 0.04 * osc(0.7), contour: 1.08 + 0.1 * osc(0.45, 1.3), noise: 0.3 };
+      }
+      const MOUNT = motionFor(ORB_IDLE, 0, true);
+
+      // ---- the voice: how loud a line is as it's said (speech.ts, as is) ----
+      /** Spread a line's words over `durationMs`, by length, with gaps between
+       *  words and longer ones at punctuation. */
+      function speechTimeline(text, durationMs) {
+        const raw = text.split(/\s+/).filter(Boolean);
+        const weights = raw.map((w) => Math.max(2, w.replace(/[^\p{L}\p{N}$]/gu, "").length));
+        const gaps = raw.map((w) => (/[.?!]$/.test(w) ? 5 : /[,;:]$/.test(w) ? 3 : 0.9));
+        const total = weights.reduce((a, b) => a + b, 0) + gaps.slice(0, -1).reduce((a, b) => a + b, 0);
+        const unit = durationMs / Math.max(1, total);
+        let at = 0;
+        return raw.map((w, i) => {
+          const start = at;
+          const end = start + weights[i] * unit;
+          at = end + gaps[i] * unit;
+          const syllables = Math.max(1, (w.toLowerCase().match(/[aeiouyáéíóúàèìòùâêîôûäëïöüãõ]+/g) ?? []).length);
+          return { text: w, start, end, syllables };
+        });
+      }
+      /** Loudness 0–1 at `ms` into the line. Speech, not a strobe: inside a
+       *  phrase the voice never drops to silence — each syllable swells from a
+       *  floor and back — and it only goes quiet at punctuation. */
+      function speechLevel(words, ms) {
+        const i = words.findIndex((x) => ms < x.end);
+        if (i < 0) return 0;
+        const w = words[i];
+        const FLOOR = 0.22;
+        if (ms < w.start) {
+          const prev = words[i - 1];
+          return !prev || /[.?!,;:]$/.test(prev.text) ? 0.04 : FLOOR;
+        }
+        const k = ((ms - w.start) / (w.end - w.start)) * w.syllables;
+        const syl = Math.min(w.syllables - 1, Math.floor(k));
+        const frac = k - syl;
+        const seed = Math.sin((w.start + 1) * 12.9898 + syl * 78.233) * 43758.5453;
+        const height = 0.55 + 0.3 * (seed - Math.floor(seed));
+        return FLOOR + (height - FLOOR) * Math.pow(Math.sin(Math.PI * frac), 1.3);
+      }
+
+      // ---- the call: the simulator's script and beats (simulator.ts) ----
+      const BEAT = { dial: 700, connect: 2600, firstLine: 700, gap: 900, snag: 1200, answered: 1100, end: 1600 };
+      const OPENING = [
+        { who: "walkie", text: "Hi, this is Walkie, an AI assistant calling on behalf of Sam. This call is transcribed." },
+        { who: "walkie", text: "I'm calling about booking QX4R7T. Can it become a travel credit?" },
+        { who: "them", text: "Yes, with a $50 change fee." },
+        { who: "walkie", text: "One moment while I check with Sam." },
+      ];
+      const SNAG_QUESTION = "They want a $50 change fee.";
+      const APPROVE = [
+        { who: "walkie", text: "Sam approves the fee. Please go ahead." },
+        { who: "them", text: "Done. The credit is on QX4R7T, less the $50 fee." },
+      ];
+      const WHO_LABEL = { walkie: "Walkie (AI)", them: "Airline", you: "You" };
+      // the demo answers the snag for you, after this long on hold, and rests on the result
+      const HOLD_MS = 3400, RESULT_MS = 4200;
+
+      function buildCall(msPerChar) {
+        const lines = [];
+        const ringAt = BEAT.dial;                 // approved → dialing
+        const connectAt = ringAt + BEAT.connect;  // dialing → in progress: it rang
+        let t = connectAt + BEAT.firstLine;
+        const say = ({ who, text }) => {
+          const dur = text.length * msPerChar;
+          lines.push({ who, text, at: t, dur, words: speechTimeline(text, dur) });
+          t += dur + BEAT.gap;
+        };
+        OPENING.forEach(say);
+        const snagAt = t - BEAT.gap + BEAT.snag;  // "one moment…" ends → Walkie asks you
+        const answerAt = snagAt + HOLD_MS;
+        t = answerAt + BEAT.answered;
+        APPROVE.forEach(say);
+        const endAt = t - BEAT.gap + BEAT.end;
+        return { lines, ringAt, connectAt, snagAt, answerAt, endAt, total: endAt + RESULT_MS };
+      }
+      let CALL = buildCall(S.Call.pace);
+
+      const clock = (ms) => {
+        const s = Math.max(0, Math.floor(ms / 1000));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      };
+
+      /** What the screen shows at `ms` into the call: the orb's state, the
+       *  voice's loudness (null when nobody is speaking), the status line and
+       *  the caption. */
+      function callView(ms) {
+        const c = CALL;
+        const line = c.lines.findLast((l) => ms >= l.at) ?? null;
+        const speaking = line && ms < line.at + line.dur ? line : null;
+        const level = speaking ? speechLevel(speaking.words, ms - speaking.at) : null;
+        if (ms < c.ringAt) return { orb: ORB.idle, level, sub: "Starting the call…", caption: { label: "Ringing…" } };
+        if (ms < c.connectAt) return { orb: ORB.ring, level, sub: "Ringing…", caption: { label: "Ringing…" } };
+        if (ms >= c.endAt) {
+          return {
+            orb: ORB.done, level: null, sub: `Call ended · ${clock(c.endAt - c.connectAt)}`,
+            caption: { label: "Credit issued", text: "Credit issued on QX4R7T, less the $50 fee you approved." },
+          };
+        }
+        const live = { clock: clock(ms - c.connectAt) };
+        if (ms >= c.snagAt && ms < c.answerAt) {
+          return { orb: ORB.wait, level: null, sub: "On hold · Walkie needs you", caption: { label: "Walkie needs you · on hold", who: "walkie", text: SNAG_QUESTION } };
+        }
+        if (ms >= c.answerAt && (!line || line.at < c.answerAt)) {
+          return { orb: ORB.idle, level: null, sub: live, caption: { note: "You told Walkie: Approve the $50 fee" } };
+        }
+        const orb = speaking?.who === "walkie" ? ORB.walkie : speaking?.who === "them" ? ORB.them : ORB.idle;
+        return { orb, level, sub: live, caption: line ? { line, ms: ms - line.at } : { label: "Connected" } };
+      }
+
+      // by hand: one state held; a speaking state says its line on a loop
+      const HAND_LINES = {
+        walkie: { who: "walkie", text: OPENING[1].text },
+        them: { who: "them", text: APPROVE[1].text },
+      };
+      let handLine = null;
+      function handView(ms) {
+        const H = S.byHand;
+        const pick = { "Walkie speaking": "walkie", "Airline speaking": "them", ringing: "ring", "waiting on you": "wait", idle: "idle", done: "done" }[H.state] ?? "idle";
+        const orb = ORB[pick];
+        if (pick === "walkie" || pick === "them") {
+          const src = HAND_LINES[pick];
+          const dur = src.text.length * S.Call.pace;
+          // laid out once per line and pace, not 60 times a second
+          if (handLine?.text !== src.text || handLine.dur !== dur) {
+            handLine = { ...src, at: 0, dur, words: speechTimeline(src.text, dur) };
+          }
+          const line = handLine;
+          const at = ms % (dur + BEAT.gap * 2);
+          const level = !H.syllables ? H.level : at < dur ? speechLevel(line.words, at) * H.level : null;
+          return { orb, level, sub: { clock: clock(ms) }, caption: { line, ms: at } };
+        }
+        if (pick === "ring") return { orb, level: null, sub: "Ringing…", caption: { label: "Ringing…" } };
+        if (pick === "wait") return { orb, level: null, sub: "On hold · Walkie needs you", caption: { label: "Walkie needs you · on hold", who: "walkie", text: SNAG_QUESTION } };
+        if (pick === "done") return { orb, level: null, sub: "Call ended", caption: { label: "Call ended" } };
+        return { orb, level: null, sub: { clock: clock(ms) }, caption: { label: "Connected" } };
+      }
+
+      // ---- the status line and the caption, redrawn only when they change ----
+      let subKey = "", capKey = "", capWords = [];
+      function drawSub(sub) {
+        const key = typeof sub === "string" ? sub : "live:" + sub.clock;
+        if (key === subKey) return;
+        subKey = key;
+        subEl.replaceChildren();
+        if (typeof sub === "string") { subEl.removeAttribute("data-live"); subEl.textContent = sub; return; }
+        subEl.setAttribute("data-live", "");
+        const bars = document.createElement("span");
+        bars.className = "bars";
+        bars.append(...Array.from({ length: 4 }, () => document.createElement("i")));
+        subEl.append(bars, sub.clock);
+      }
+      function drawCaption(cap) {
+        const key = cap.line ? "line:" + cap.line.who + cap.line.text : JSON.stringify(cap);
+        if (key !== capKey) {
+          capKey = key;
+          capWords = [];
+          // a fresh element, so each new caption rises in
+          const p = document.createElement("p");
+          p.className = "cs__bubble" + (cap.note ? " cs__bubble--note" : "");
+          p.setAttribute("data-caption", "");
+          if (cap.note) p.textContent = cap.note;
+          if (cap.label || cap.line) {
+            const who = document.createElement("span");
+            const w = cap.line ? cap.line.who : cap.who;
+            if (w) who.dataset.who = w;
+            who.textContent = cap.line ? WHO_LABEL[cap.line.who] : cap.label;
+            p.append(who);
+          }
+          if (cap.text) p.append(cap.text);
+          if (cap.line) {
+            const words = document.createElement("span");
+            words.className = "words";
+            cap.line.words.forEach((w, i) => {
+              const s = document.createElement("span");
+              s.textContent = (i > 0 ? " " : "") + w.text;
+              words.append(s);
+              capWords.push([s, w]);
+            });
+            p.append(words);
+          }
+          captionEl.replaceWith(p);
+          captionEl = p;
+        }
+        if (cap.line) for (const [s, w] of capWords) s.toggleAttribute("data-pending", cap.ms < w.start);
+      }
+
+      // ---- the shader ----
+      let mount = null;
+      let paperColor = null;
+      // any CSS colour DialKit hands back (hex, rgb, hsl, oklch, p3) → 0..1 RGBA
+      const swatch = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      function shaderColor(css) {
+        if (paperColor && /^#/.test(css)) return paperColor(css);
+        swatch.clearRect(0, 0, 1, 1);
+        swatch.fillStyle = "#000";
+        swatch.fillStyle = css;
+        swatch.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = swatch.getImageData(0, 0, 1, 1).data;
+        return [r / 255, g / 255, b / 255, a / 255];
+      }
+      const ramp = () => Object.values(S.Ramp);
+
+      /** Probed once, its context released at once. */
+      function hasWebGL2() {
+        try {
+          const gl = document.createElement("canvas").getContext("webgl2");
+          gl?.getExtension("WEBGL_lose_context")?.loseContext();
+          return !!gl;
+        } catch {
+          return false;
+        }
+      }
+
+      async function createShader() {
+        if (!hasWebGL2()) { stillOrb.hidden = false; orbBody.hidden = true; return; }
+        try {
+          const [{ ShaderMount }, { heatmapFragmentShader }, { getShaderColorFromString }, { ShaderFitOptions }] =
+            await Promise.all([
+              import(PAPER + "shader-mount.js"),
+              import(PAPER + "shaders/heatmap.js"),
+              import(PAPER + "get-shader-color-from-string.js"),
+              import(PAPER + "shader-sizing.js"),
+            ]);
+          paperColor = getShaderColorFromString;
+          // Walkie's one fix for WebKit: clamp the grain so a hot channel never
+          // comes out above its own alpha (green specks in WKWebView)
+          const FRAGMENT = heatmapFragmentShader.replace(
+            "fragColor = vec4(color, opacity);",
+            "fragColor = vec4(clamp(color, 0., opacity), opacity);",
+          );
+          const img = new Image();
+          img.src = TEXTURE;
+          await img.decode();
+          mount = new ShaderMount(
+            shaderHost,
+            FRAGMENT,
+            {
+              u_image: img,
+              u_contour: MOUNT.contour,
+              u_angle: 0,
+              u_noise: MOUNT.noise,
+              u_innerGlow: MOUNT.inner,
+              u_outerGlow: MOUNT.outer,
+              u_colorBack: getShaderColorFromString("#00000000"),
+              u_colors: ramp().map(shaderColor),
+              u_colorsCount: ramp().length,
+              u_fit: ShaderFitOptions.contain,
+              u_scale: SCALE,
+              u_rotation: 0,
+              u_offsetX: 0,
+              u_offsetY: 0,
+              u_originX: 0.5,
+              u_originY: 0.5,
+              u_worldWidth: 0,
+              u_worldHeight: 0,
+            },
+            undefined,
+            MOUNT.speed,
+            0,
+            undefined,
+            undefined,
+            ["u_image"],
+          );
+          lastRamp = "";
+          apply();
+          // iOS takes a page's GPU back when it's short (after a trip to
+          // another app, say): the still orb stands in, and when the context
+          // comes back the shader is built again, rather than a flat disc
+          const canvas = shaderHost.querySelector("canvas");
+          canvas?.addEventListener("webglcontextlost", (e) => { e.preventDefault(); stillOrb.hidden = false; }, { once: true });
+          canvas?.addEventListener("webglcontextrestored", () => {
+            try { mount?.dispose(); } catch {}
+            mount = null;
+            canvas.remove();
+            orbBody.dataset.ready = "false";
+            createShader();
+          }, { once: true });
+        } catch (e) {
+          // the still orb stands in
+          console.warn("[orb] shader failed:", e);
+          stillOrb.hidden = false;
+          orbBody.hidden = true;
+        }
+      }
+
+      // ---- the frame loop (HeatOrb.tsx's Orb.frame) ----
+      const live = { ...MOUNT, turn: 0 };
+      const written = { scale: "", opacity: "", spread: "" };
+      const write = (el, key, prop, value) => {
+        if (written[key] === value) return;
+        written[key] = value;
+        el.style[prop] = value;
+      };
+      let angle = 0, env = 0, last = 0, raf = 0;
+      let callMs = 0, handMs = 0;   // the call's clock: it runs only while the orb is seen
+      let onScreen = true;
+
+      function frame(now) {
+        if (!onScreen || document.hidden) { raf = 0; last = 0; return; }
+        raf = requestAnimationFrame(frame);
+        const still = reduce.matches;
+        const t = now / 1000;
+        const dt = last ? Math.min(0.1, t - last) : 0;
+        last = t;
+        const byHand = S.Call.drive === "by hand";
+        if (byHand) handMs += dt * 1000;
+        else callMs = (callMs + dt * 1000) % CALL.total;
+        const view = byHand ? handView(handMs) : callView(callMs);
+        drawSub(view.sub);
+        drawCaption(view.caption);
+        if (!mount) return;   // the shader is still loading
+
+        // the voice's loudness through one attack/release envelope: the only
+        // smoothing between the sound and the orb
+        const raw = view.level;
+        const level = raw ?? 0;
+        const V = S.Voice;
+        if (dt > 0) {
+          const tau = (level > env ? V.attack : V.release) / 1000;
+          env += (level - env) * (1 - Math.exp(-dt / tau));
+        }
+        // reduced motion: a steady warmth while a voice is heard, no pulse
+        const v = (still ? (raw === null ? 0 : 0.45) : env) * V.gain;
+        const goal = motionFor(view.orb, t, still);
+        // first live frame: reveal the orb (CSS fades it in), already moving
+        if (orbBody.dataset.ready === "false") ((orbBody.dataset.ready = "true"), setTimeout(() => (stillOrb.hidden = true), 650)); // once the live one has faded in over it
+        // glide every value toward the state's, so a change of state is never
+        // a jump; k is per 60 fps frame, scaled to the real frame time
+        const ease = (from, to, k) => from + (to - from) * (1 - Math.pow(1 - k, dt * 60));
+        live.speed = ease(live.speed, goal.speed, 0.03);
+        live.spin = ease(live.spin, goal.spin, 0.04);
+        live.inner = ease(live.inner, goal.inner, 0.06);
+        live.outer = ease(live.outer, goal.outer, 0.06);
+        live.contour = ease(live.contour, goal.contour, 0.06);
+        live.noise = ease(live.noise, goal.noise, 0.05);
+        if (goal.turn !== undefined) live.turn = ease(live.turn, goal.turn, 0.04);
+        if (!still) angle = (angle + live.spin * S.Heat.spin * dt) % 360;
+
+        // the voice, straight on top: the orb brightens and swells with each syllable
+        write(orbBody, "scale", "scale", still ? "" : (1 + V.swell * v).toFixed(3));
+        write(halo, "opacity", "opacity", Math.min(1, v).toFixed(2));
+        write(halo, "spread", "scale", (1 + V.halo * v).toFixed(3));
+        mount.setUniforms({
+          u_angle: angle + live.turn,
+          u_innerGlow: live.inner + V.inner * v,
+          u_outerGlow: live.outer + V.outer * v,
+          u_contour: live.contour + V.contour * v,
+          u_noise: live.noise,
+        });
+        mount.setSpeed(still ? 0 : live.speed * S.Heat.speed);
+      }
+      function wake() {
+        if (!raf && onScreen && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
+      }
+      new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); }, { rootMargin: "120px" }).observe(orbEl);
+      document.addEventListener("visibilitychange", wake);
+
+      // ---- settings → the orb ----
+      let lastRamp = "", lastPace = S.Call.pace;
+      function apply() {
+        root.style.setProperty("--orb", `min(${S.Heat.size}px, 30svh, 46vw)`);
+        const R = S.Ramp;
+        const key = JSON.stringify(R);
+        if (key !== lastRamp) {
+          lastRamp = key;
+          // the glass body follows the ramp's body colour; at Walkie's own it's Walkie's gradient
+          const own = R.ember === defaults.Ramp.ember && R.body === defaults.Ramp.body;
+          const set = (k, v) => root.style.setProperty(k, v);
+          set("--core-0", own ? "#ff7a2e" : R.ember);
+          set("--core-1", own ? "#fb4501" : R.body);
+          set("--core-2", own ? "#ea4201" : `color-mix(in srgb, ${R.body} 93%, black)`);
+          set("--core-3", own ? "#da3c01" : `color-mix(in srgb, ${R.body} 87%, black)`);
+          mount?.setUniforms({ u_colors: ramp().map(shaderColor), u_colorsCount: ramp().length });
+        }
+        if (S.Call.pace !== lastPace) {
+          lastPace = S.Call.pace;
+          CALL = buildCall(lastPace);
+          callMs %= CALL.total;
+        }
+        wake();
+      }
+
+      // ---- the tuning panel ----
+      async function copyComponent() {
+        const clone = source.cloneNode(true);
+        clone.dataset.orbSettings = JSON.stringify(S);
+        // the copy loads its dependencies from the CDN, so it works anywhere
+        const html = clone.outerHTML
+          .replaceAll("vendor/dialkit/", "https://cdn.jsdelivr.net/npm/dialkit@2.0.2/dist/vanilla/")
+          .replace('"./vendor/paper/"', '"https://cdn.jsdelivr.net/npm/@paper-design/shaders@0.0.81/dist/"');
+        await navigator.clipboard.writeText("<!doctype html>\n" + html);
+      }
+      function panel() {
+        if (!window.DialKit) return;
+        // open on a wide frame; on a phone it would cover the demo, so it starts closed there
+        DialKit.createDialRoot({ position: "bottom-right", theme: "dark", defaultOpen: innerWidth >= 640 });
+        const withValues = (cfg, vals) => Object.fromEntries(Object.entries(cfg).map(([k, v]) => {
+          if (Array.isArray(v)) return [k, [vals[k], ...v.slice(1)]];
+          if (v && v.type === "select") return [k, { ...v, default: vals[k] }];
+          if (v && typeof v === "object") return [k, withValues(v, vals[k])];
+          return [k, vals[k]];
+        }));
+        const kit = DialKit.createDialKit("Call orb", {
+          ...withValues(defaults, S),
+          replay: { type: "action" },
+          "Copy component": { type: "action" },
+        }, {
+          id: "walkie-orb",
+          // remembered only on its own page: in the playground's frame it starts
+          // fresh every time (a setting left from a visit before could hide it)
+          persist: !embedded && window.self === window.top,
+          onAction: (path) => {
+            if (path === "replay") { callMs = 0; handMs = 0; wake(); }
+            if (path === "Copy component") copyComponent();
+          },
+        });
+        kit.subscribe((values) => { S = merge(S, values); apply(); });
+      }
+
+      apply();
+      createShader();
+      // the tuning panel after the orb: a quarter of a megabyte the orb doesn't need
+      const kitScript = document.createElement("script");
+      kitScript.src = "vendor/dialkit/browser.global.js";
+      kitScript.onload = panel;
+      document.head.append(kitScript);
+    </script>
+  </body>
+</html>

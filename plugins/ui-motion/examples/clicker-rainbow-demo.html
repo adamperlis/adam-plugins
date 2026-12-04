@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en" data-theme="midnight">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clicker rainbow text</title>
+    <style>
+      /*
+        Thermal write-on: the rainbow text from Clicker's website
+        (clicker/website: the intro statement in index.html, its CSS in
+        styles.css, initThermalWriteOn in app.js)
+
+        The statement is split into words. Every word is filled with its own
+        slice of ONE block-wide thermal gradient (five heat blobs over a warm
+        wash, clipped to the letters), so the ramp runs across the whole
+        sentence rather than repeating word by word. The block's hue turns a
+        full circle every 8 seconds, which walks the thermal colours round
+        the wheel: that's the rainbow. Words wait at 13% opacity and fade up
+        left to right, staggered, as GSAP's ScrollTrigger scrubs through them.
+
+        "scroll" is the site's behaviour. "play" runs the same tween on a
+        clock, so it writes itself without scrolling the frame. The site also
+        smooths its scroll with Lenis; that's left out so the frame never
+        traps the page's scroll.
+
+        Loads GSAP 3.12.5 + ScrollTrigger (the site's versions) and DialKit.
+        Clicker's fonts sit in fonts/ beside this file: Nasalization for the
+        wordmark, Fragment Mono for the label. The statement is the system
+        face, SF Pro on Apple devices, as on the site and in the app.
+      */
+      @font-face {
+        font-family: "Nasalization Ext";
+        src: url("https://adamperlis.com/playground/fonts/nasalization-ext-bold.ttf") format("truetype");
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Fragment Mono";
+        src: url("https://adamperlis.com/playground/fonts/fragment-mono-latin.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+
+      /* Clicker's Midnight theme */
+      :root {
+        --bg: #000000;
+        --bg-2: #0a0a0a;
+        --accent: #ff6b35;
+        --text: #ffffff;
+        --text-dim: rgba(255, 255, 255, 0.5);
+        /* the ink, from .wo-word: set from the panel */
+        --green: hsl(140 70% 55%);
+        --yellow: hsl(48 95% 57%);
+        --red: hsl(8 90% 54%);
+        --orange: hsl(28 95% 55%);
+        --deep-green: hsl(140 55% 50%);
+        --wash-from: hsl(60 85% 55%);
+        --wash-to: hsl(20 95% 54%);
+        --angle: 108deg;
+        --spread: 1;
+        --hue-seconds: 8s;
+        --size: 1;
+        --weight: 500;
+        --leading: 1.04;
+        --tracking: -0.015em;
+        color-scheme: dark;
+      }
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      /* the site's fixed backdrop: a faint accent glow from the top, over off-black */
+      body::before {
+        content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+        background-image:
+          radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 55%),
+          linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+      }
+      body {
+        min-height: 100svh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+                     system-ui, "Segoe UI", Roboto, sans-serif;
+        font-size: 18px;
+        line-height: 1.55;
+        overflow-x: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* the wordmark, as in the site's nav */
+      .logo {
+        position: fixed; top: 22px; left: clamp(20px, 5vw, 60px); z-index: 2;
+        font-family: "Nasalization Ext", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-weight: 700; font-size: 19.5px; letter-spacing: -0.01em; line-height: 1;
+        text-transform: uppercase;
+      }
+      .section-label {
+        display: inline-block; margin-bottom: 22px;
+        font-family: "Fragment Mono", ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 12px; letter-spacing: 0.01em; text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.75);
+      }
+
+      /* the end of the hero above it, only while scrolling: its "scroll" cue */
+      .hero { display: none; position: relative; height: 62svh; }
+      .hero__scroll {
+        position: absolute; bottom: 26px; left: clamp(20px, 5vw, 70px);
+        display: flex; align-items: center; gap: 12px;
+        font-family: "Fragment Mono", ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 11px; letter-spacing: 0.01em; text-transform: uppercase; color: var(--text-dim);
+      }
+      .hero__scroll-line { width: 60px; height: 1px; background: var(--text-dim); position: relative; overflow: hidden; }
+      .hero__scroll-line::after {
+        content: ""; position: absolute; inset: 0; width: 40%; background: var(--accent);
+        animation: scrollLine 2.2s infinite;
+      }
+      @keyframes scrollLine { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+
+      /* play: the section on its own, centred in the frame */
+      .intro {
+        min-height: 100svh; display: flex; flex-direction: column; justify-content: center;
+        padding: 72px clamp(40px, 11vw, 200px);
+      }
+      /* on a wide frame, room on the right for the open panel */
+      @media (min-width: 900px) { .intro { padding-right: max(11vw, 340px); } }
+      /* scroll: the site's own spacing, with room below to scroll it past */
+      body.scroll .hero { display: block; }
+      body.scroll .intro { min-height: 0; padding-top: clamp(90px, 16vw, 200px); padding-bottom: clamp(90px, 16vw, 200px); }
+      body.scroll .tail { height: 60svh; }
+
+      .intro__statement {
+        font-size: calc(clamp(28px, 5vw, 64px) * var(--size));
+        font-weight: var(--weight);
+        line-height: var(--leading);
+        letter-spacing: var(--tracking);
+      }
+
+      /* ---- the write-on, from styles.css ---- */
+      /* ONE thermal gradient spans the whole block (each word renders its own
+         slice of it, sized and positioned in JS), and the colours slowly rotate */
+      .intro__statement[data-thermal-writeon] {
+        animation: woHue var(--hue-seconds) linear infinite;
+      }
+      body.still .intro__statement[data-thermal-writeon] { animation-play-state: paused; }
+      @keyframes woHue { to { filter: hue-rotate(360deg); } }
+      .intro__statement[data-thermal-writeon] .wo-word {
+        display: inline-block;
+        /* the thermal disc's own texture: drifting radial blobs over a warm wash */
+        background-image:
+          radial-gradient(calc(38% * var(--spread)) calc(60% * var(--spread)) at 22% 30%, var(--green), transparent 60%),
+          radial-gradient(calc(40% * var(--spread)) calc(64% * var(--spread)) at 58% 24%, var(--yellow), transparent 60%),
+          radial-gradient(calc(44% * var(--spread)) calc(66% * var(--spread)) at 80% 64%, var(--red), transparent 62%),
+          radial-gradient(calc(40% * var(--spread)) calc(62% * var(--spread)) at 34% 72%, var(--orange), transparent 62%),
+          radial-gradient(calc(36% * var(--spread)) calc(58% * var(--spread)) at 64% 88%, var(--deep-green), transparent 60%),
+          linear-gradient(var(--angle), var(--wash-from), var(--wash-to));
+        background-repeat: no-repeat;
+        -webkit-background-clip: text; background-clip: text;
+        -webkit-text-fill-color: transparent; color: transparent;
+        opacity: 0.13; will-change: opacity;
+      }
+    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/dialkit@2.0.2/dist/vanilla/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/dialkit@2.0.2/dist/vanilla/browser.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  </head>
+  <body>
+    <span class="logo" aria-label="Clicker">Clicker</span>
+
+    <div class="hero" aria-hidden="true">
+      <div class="hero__scroll"><span>scroll</span><span class="hero__scroll-line"></span></div>
+    </div>
+
+    <section class="intro">
+      <p class="section-label">[ The idea ]</p>
+      <h2 class="intro__statement" data-thermal-writeon>
+        One pocket-sized surface that moves your cursor, scrolls with real momentum, types your words, and drives every screen in the room — Mac, Apple&nbsp;TV, Fire&nbsp;TV, Google&nbsp;TV.
+      </h2>
+    </section>
+    <div class="tail" aria-hidden="true"></div>
+
+    <script>
+      const root = document.documentElement;
+      // the page as written, before the panel adds itself: what "Copy component" copies
+      const source = root.cloneNode(true);
+      const el = document.querySelector("[data-thermal-writeon]");
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      // Every setting the effect has. Values are the site's.
+      const defaults = {
+        Writing: {
+          drive: { type: "select", options: ["play", "scroll"] },
+          seconds: [4.5, 1, 20, 0.5],   // play: how long the whole line takes to write itself
+          stagger: [0.6, 0, 2, 0.05],   // each word starts this far behind the last (one word's fade = 1)
+          unlit: [0.13, 0, 1, 0.01],    // a word's opacity before it's written
+          scrub: [0.5, 0, 3, 0.1],      // scroll: seconds the tween takes to catch up with the scrollbar
+        },
+        Ink: {
+          rotate: true,                 // turn the hue: the thermal colours walk round the wheel
+          hueSeconds: [8, 1, 30, 0.5],  // one full turn
+          spread: [1, 0.4, 2, 0.05],    // the size of the five heat blobs
+          angle: [108, 0, 360, 1],      // the direction of the warm wash under them
+          green: "hsl(140 70% 55%)",
+          yellow: "hsl(48 95% 57%)",
+          red: "hsl(8 90% 54%)",
+          orange: "hsl(28 95% 55%)",
+          deepGreen: "hsl(140 55% 50%)",
+          washFrom: "hsl(60 85% 55%)",
+          washTo: "hsl(20 95% 54%)",
+        },
+        Type: {
+          size: [1, 0.5, 2, 0.05],      // × the site's clamp(28px, 5vw, 64px)
+          weight: [500, 100, 900, 100],
+          leading: [1.04, 0.8, 1.6, 0.01],
+          tracking: [-0.015, -0.08, 0.06, 0.005], // em
+        },
+      };
+      // flat values (what the page reads), from the config above or a copied file
+      const flatten = (cfg) => Object.fromEntries(Object.entries(cfg).map(([k, v]) => [
+        k,
+        Array.isArray(v) ? v[0] : v && v.type === "select" ? v.options[0] : v && typeof v === "object" ? flatten(v) : v,
+      ]));
+      function merge(a, b) {
+        const out = { ...a };
+        for (const k in b) out[k] = a[k] && typeof a[k] === "object" && !Array.isArray(a[k]) ? merge(a[k], b[k]) : b[k];
+        return out;
+      }
+      let S = flatten(defaults);
+      const embedded = root.dataset.rainbowSettings ? JSON.parse(root.dataset.rainbowSettings) : null;
+      if (embedded) S = merge(S, embedded);
+
+      // ---- split the statement into words (app.js, as is) ----
+      const raw = el.textContent.replace(/[ \t\n\r]+/g, " ").trim();   // collapse indentation, keep nbsp
+      el.textContent = "";
+      const spans = [];
+      raw.split(/( +)/).forEach((tok) => {             // keep normal spaces; nbsp keeps "Apple TV" one word
+        if (tok === "") return;
+        if (/^ +$/.test(tok)) { el.appendChild(document.createTextNode(tok)); return; }
+        const s = document.createElement("span");
+        s.className = "wo-word";
+        s.textContent = tok;
+        el.appendChild(s);
+        spans.push(s);
+      });
+
+      // Slice ONE block-wide gradient across the words: each word's background
+      // is the size of the whole block, shifted back by the word's own offset.
+      function layoutSlices() {
+        const br = el.getBoundingClientRect();
+        spans.forEach((s) => {
+          const r = s.getBoundingClientRect();
+          s.style.backgroundSize = br.width + "px " + br.height + "px";
+          s.style.backgroundPosition = (-(r.left - br.left)) + "px " + (-(r.top - br.top)) + "px";
+        });
+      }
+      layoutSlices();
+      document.fonts.ready.then(layoutSlices);   // the site re-runs it once the webfont has settled
+      addEventListener("resize", () => { layoutSlices(); window.ScrollTrigger?.refresh(); });
+
+      // ---- the write-on: the site's tween, driven by the scroll or by a clock ----
+      let tween = null, player = null;
+      let state = "waiting";            // play: waiting to be seen → playing → done
+      let built = "";
+      function build() {
+        const W = S.Writing;
+        const scroll = W.drive === "scroll";
+        const keep = tween ? tween.progress() : 0;
+        player?.kill();
+        player = null;
+        if (tween) { tween.scrollTrigger?.kill(); tween.kill(); }
+        document.body.classList.toggle("scroll", scroll);
+        gsap.set(spans, { opacity: W.unlit });
+        // app.js: each word fades up over 1, starting `stagger` after the one before
+        tween = gsap.to(spans, {
+          opacity: 1, ease: "none", duration: 1, stagger: W.stagger,
+          ...(scroll
+            ? { scrollTrigger: { trigger: el, start: "top 82%", end: "bottom 55%", scrub: W.scrub || true } }
+            : { paused: true }),
+        });
+        layoutSlices();
+        if (scroll) return;
+        if (state === "playing") play(keep);
+        else tween.progress(state === "done" ? 1 : 0);
+      }
+      function play(from = 0) {
+        player?.kill();
+        tween.progress(from);
+        if (reduced) { tween.progress(1); state = "done"; return; }
+        state = "playing";
+        player = gsap.to(tween, {
+          progress: 1, ease: "none", duration: Math.max(0.05, S.Writing.seconds * (1 - from)),
+          onComplete: () => { state = "done"; },
+        });
+      }
+      function replay() {
+        if (S.Writing.drive === "scroll") { scrollTo(0, 0); ScrollTrigger.refresh(); }
+        else play(0);
+      }
+      // play starts when the line comes into view
+      new IntersectionObserver(([e]) => {
+        if (e.isIntersecting && state === "waiting" && S.Writing.drive === "play" && tween) play(0);
+      }, { threshold: 0.35 }).observe(el);
+
+      // ---- settings → the page ----
+      function apply() {
+        const I = S.Ink, T = S.Type;
+        const set = (k, v) => root.style.setProperty(k, v);
+        set("--green", I.green); set("--yellow", I.yellow); set("--red", I.red);
+        set("--orange", I.orange); set("--deep-green", I.deepGreen);
+        set("--wash-from", I.washFrom); set("--wash-to", I.washTo);
+        set("--angle", I.angle + "deg"); set("--spread", I.spread);
+        set("--hue-seconds", I.hueSeconds + "s");
+        document.body.classList.toggle("still", !I.rotate || reduced);
+        set("--size", T.size); set("--weight", T.weight);
+        set("--leading", T.leading); set("--tracking", T.tracking + "em");
+        if (!window.gsap) { spans.forEach((s) => (s.style.opacity = 1)); return; }
+        // rebuild the tween only when what it's made of changed
+        const W = S.Writing;
+        const key = [W.drive, W.stagger, W.unlit, W.scrub].join();
+        if (key !== built) {
+          const modeChanged = built && built.split(",")[0] !== W.drive;
+          built = key;
+          if (modeChanged) scrollTo(0, 0);
+          build();
+          if (modeChanged && W.drive === "play") play(0);   // back from scrolling: write it again
+        } else if (state === "playing" && W.drive === "play") {
+          play(tween.progress());       // a new length: carry on from here
+        }
+        requestAnimationFrame(() => { layoutSlices(); if (W.drive === "scroll") ScrollTrigger.refresh(); });
+      }
+      if (window.gsap) gsap.registerPlugin(ScrollTrigger);
+
+      // ---- the tuning panel ----
+      async function copyComponent() {
+        const clone = source.cloneNode(true);
+        clone.dataset.rainbowSettings = JSON.stringify(S);
+        await navigator.clipboard.writeText("<!doctype html>\n" + clone.outerHTML);
+      }
+      if (window.DialKit) {
+        // open on a wide frame; on a phone it would cover the demo, so it starts closed there
+        DialKit.createDialRoot({ position: "bottom-right", theme: "dark", defaultOpen: innerWidth >= 640 });
+        const withValues = (cfg, vals) => Object.fromEntries(Object.entries(cfg).map(([k, v]) => {
+          if (Array.isArray(v)) return [k, [vals[k], ...v.slice(1)]];
+          if (v && v.type === "select") return [k, { ...v, default: vals[k] }];
+          if (v && typeof v === "object") return [k, withValues(v, vals[k])];
+          return [k, vals[k]];
+        }));
+        const kit = DialKit.createDialKit("Rainbow text", {
+          ...withValues(defaults, S),
+          replay: { type: "action" },
+          "Copy component": { type: "action" },
+        }, {
+          id: "clicker-rainbow",
+          persist: !embedded,
+          onAction: (path) => {
+            if (path === "replay") replay();
+            if (path === "Copy component") copyComponent();
+          },
+        });
+        kit.subscribe((values) => { S = merge(S, values); apply(); });
+      }
+
+      apply();
+    </script>
+  </body>
+</html>

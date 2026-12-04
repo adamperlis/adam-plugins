@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "ui-motion",
   "description": "High-taste UI motion skills: kinetic typography heroes, scroll-linked blur manifesto sections, and a thermal shader field you smear with a finger.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Adam Perlis"
   },

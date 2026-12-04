@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo to line drawing</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; overflow: hidden; background: #f9f6f1; font: 14px/1.4 system-ui, sans-serif; color: #46374d; }
+  .demo { display: grid; height: 100dvh; grid-template-rows: minmax(0, 1fr) auto; }
+  .scroll { overflow: auto; scrollbar-width: thin; }
+  .runway { height: calc(100% + clamp(240px, 70vh, 440px)); }
+  .scene { position: sticky; top: 0; height: calc(100% - clamp(240px, 70vh, 440px)); isolation: isolate; overflow: hidden; }
+  .wash, picture, img, svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .wash { background: radial-gradient(ellipse at 18% 36%, #d7a487a6, transparent 62%), radial-gradient(ellipse at 82% 35%, #c8afd0b3, transparent 66%), radial-gradient(ellipse at 50% 40%, #e9cbb6, transparent 70%); opacity: 0; }
+  picture { display: block; }
+  img { object-fit: cover; }
+  svg { pointer-events: none; fill: none; stroke: #766083; stroke-linecap: round; stroke-linejoin: round; }
+  svg path { stroke-width: 1.35; vector-effect: non-scaling-stroke; }
+  .body-line { stroke: #674d78; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; padding: .75rem 1rem; background: #f9f6f1; }
+  input { flex: 1; min-width: 7rem; accent-color: #766083; height: 2rem; margin: 0; }
+  :focus-visible { outline: 2px solid #766083; outline-offset: -2px; }
+  svg { visibility: hidden; }
+  [data-ready] svg { visibility: visible; }
+  @media (max-width: 500px) {
+    .controls { padding: .55rem .75rem; }
+    .controls label { font-size: .8125rem; }
+  }
+</style>
+<div class="demo">
+  <div class="scroll" tabindex="0" role="region" aria-label="Scroll to play or reverse the animation">
+    <div class="runway">
+      <div class="scene">
+        <div class="wash"></div>
+        <picture>
+          <source media="(max-aspect-ratio: 1/1)" srcset="pthelp-hero-portrait.webp">
+          <img src="pthelp-hero-wide.webp" alt="A woman resting with her hands over her pelvis">
+        </picture>
+        <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+          <g class="body-lines"></g>
+          <g class="heart">
+            <g class="heart-strokes"></g>
+            <g class="heart-details" opacity="0">
+              <path d="M 157 122 C 195 102 226 79 250 69 C 265 63 275 85 285 94" />
+              <path d="M 316 95 C 330 83 332 67 346 70 C 366 79 391 89 417 105" />
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="controls">
+    <label for="reveal">Scrub the reveal</label>
+    <input id="reveal" type="range" min="0" max="100" value="0" aria-valuetext="Photo">
+    <noscript>The animation requires JavaScript.</noscript>
+  </div>
+</div>
+<script>
+const strokes = [
+  {
+    // Left shoulder, outer arm, waist and hip.
+    wide: [
+      208, 0,
+      195, 32, 169, 77, 173, 112,
+      177, 145, 225, 180, 240, 208,
+      250, 224, 222, 260, 217, 292,
+      207, 339, 216, 374, 226, 396,
+    ],
+    portrait: [
+      82, 0,
+      65, 27, 46, 104, 26, 149,
+      4, 194, 60, 214, 86, 242,
+      100, 256, 65, 302, 67, 356,
+      66, 414, 98, 468, 117, 542,
+      126, 580, 117, 649, 124, 705,
+    ],
+    wisp: 'M 112 326 C 76 340 24 316 23 283 C 22 250 69 249 69 276 C 69 294 47 305 31 290 C 8 268 19 222 45 204',
+    rest: [
+      45, 204,
+      86, 176, 115, 152, 145, 121,
+      175, 91, 214, 75, 249, 52,
+      268, 38, 269, 54, 278, 69,
+      288, 86, 306, 99, 297, 126,
+      286, 142, 279, 112, 268, 106,
+      249, 96, 199, 131, 194, 164,
+      184, 220, 254, 209, 274, 229,
+      292, 244, 307, 259, 294, 263,
+      284, 268, 275, 253, 249, 250,
+      176, 228, 87, 257, 43, 298,
+    ],
+  },
+  {
+    // Right shoulder, outer arm, waist and hip.
+    wide: [
+      554, 0,
+      571, 42, 590, 83, 587, 109,
+      581, 147, 548, 181, 521, 212,
+      510, 227, 538, 265, 544, 299,
+      553, 338, 541, 374, 534, 396,
+    ],
+    portrait: [
+      354, 0,
+      372, 31, 381, 96, 400, 142,
+      424, 189, 381, 214, 339, 246,
+      327, 263, 357, 303, 353, 363,
+      350, 424, 324, 477, 305, 541,
+      294, 587, 310, 661, 306, 707,
+    ],
+    wisp: 'M 489 310 C 532 328 579 304 577 274 C 575 246 537 243 536 267 C 534 292 565 286 578 268 C 593 246 578 214 555 207',
+    rest: [
+      555, 207,
+      520, 197, 487, 175, 463, 149,
+      436, 120, 419, 92, 382, 77,
+      365, 70, 351, 56, 334, 53,
+      313, 49, 294, 80, 299, 107,
+      299, 138, 316, 139, 324, 111,
+      331, 89, 393, 128, 404, 163,
+      416, 212, 350, 216, 325, 232,
+      311, 242, 291, 260, 305, 264,
+      316, 269, 326, 252, 352, 251,
+      420, 232, 502, 247, 556, 278,
+    ],
+  },
+];
+  const scroller = document.querySelector('.scroll');
+  const scene = document.querySelector('.scene');
+  const slider = document.querySelector('#reveal');
+  const photo = document.querySelector('picture');
+  const wash = document.querySelector('.wash');
+  const drawing = document.querySelector('svg');
+  const heart = document.querySelector('.heart');
+  const details = document.querySelector('.heart-details');
+  const portrait = matchMedia('(max-aspect-ratio: 1/1)');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = value => Math.min(1, Math.max(0, value));
+  const phase = (progress, start, end) => {
+    const t = clamp((progress - start) / (end - start));
+    return t ** 3 * (t * (6 * t - 15) + 10);
+  };
+
+  function makePath(parent, d, className) {
+    const path = document.createElementNS(drawing.namespaceURI, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('pathLength', '1');
+    if (className) path.setAttribute('class', className);
+    parent.append(path);
+    return path;
+  }
+
+  const curve = points => `M ${points.slice(0, 2).join(' ')} C ${points.slice(2).join(' ')}`;
+  const lines = strokes.map(({wide, portrait, wisp, rest}) => {
+    const outline = makePath(document.querySelector('.body-lines'), curve(wide), 'body-line');
+    const tail = makePath(document.querySelector('.heart-strokes'), wisp);
+    const hand = makePath(document.querySelector('.heart-strokes'), curve(rest));
+    const sweep = wisp.split(' ').slice(6);
+    return {wide, portrait, outline, tail, hand, sweep, handLength: hand.getTotalLength()};
+  });
+
+  function placeLines() {
+    const {width, height} = scene.getBoundingClientRect();
+    const [sourceWidth, sourceHeight] = portrait.matches ? [428, 760] : [760, 428];
+    const photoScale = Math.max(width / sourceWidth, height / sourceHeight);
+    const photoX = (width - sourceWidth * photoScale) / 2;
+    const photoY = (height - sourceHeight * photoScale) / 2;
+    const heartScale = Math.min(width * .92 / 600, height * .76 / 360);
+    const heartX = (width - 600 * heartScale) / 2;
+    const heartY = (height - 360 * heartScale) / 2;
+    drawing.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    heart.setAttribute('transform', `translate(${heartX}, ${heartY}) scale(${heartScale})`);
+
+    for (const line of lines) {
+      const source = portrait.matches ? line.portrait : line.wide;
+      const points = source.map((value, index) => value * photoScale + (index % 2 ? photoY : photoX));
+      line.outline.setAttribute('d', curve(points));
+      const [controlX, controlY, tipX, tipY] = points.slice(-4);
+      const startX = (tipX - heartX) / heartScale;
+      const startY = (tipY - heartY) / heartScale;
+      const tangent = Math.hypot(tipX - controlX, tipY - controlY);
+      const reach = Math.min(55, Math.max(0, height - tipY) / heartScale);
+      const entryX = startX + (tipX - controlX) / tangent * reach;
+      const entryY = startY + (tipY - controlY) / tangent * reach;
+      line.tail.setAttribute('d', `M ${startX} ${startY} C ${entryX} ${entryY} ${line.sweep.join(' ')}`);
+      line.tailLength = line.tail.getTotalLength();
+    }
+  }
+
+  function drawSegment(path, start, end, opacity) {
+    path.style.strokeDasharray = `${Math.max(0, end - start)} 1`;
+    path.style.strokeDashoffset = String(-start);
+    path.style.opacity = end > start ? opacity : 0;
+  }
+
+  let frame;
+  let playhead = 0;
+  let target = 0;
+  let lastTime;
+
+  function paint(time) {
+    const elapsed = Math.min(32, time - (lastTime ?? time - 16));
+    lastTime = time;
+    const remaining = target - playhead;
+    playhead = reduced.matches || Math.abs(remaining) < .001
+      ? target
+      : playhead + remaining * (1 - Math.exp(-elapsed / 105));
+    const p = playhead * .675;
+    photo.style.opacity = 1 - phase(p, 0, .4);
+    wash.style.opacity = .82 * phase(p, .015, .17) * (1 - phase(p, .39, .56));
+    lines.forEach(({outline, tail, hand, tailLength, handLength}, index) => {
+      const delay = index * .016;
+      drawSegment(outline, phase(p, .275 + delay, .52 + delay), phase(p, delay, .15 + delay),
+        .85 * phase(p, delay, .055 + delay) * (1 - phase(p, .35 + delay, .51 + delay)));
+      const distance = (tailLength + handLength) * phase(p, .225 + delay, .64 + delay);
+      const start = clamp((distance - 160) / tailLength) * phase(p, .46 + delay, .57 + delay);
+      const end = clamp(distance / tailLength);
+      drawSegment(tail, start, end, .6 * phase(end, 0, .18) * (1 - phase(start, .65, 1)));
+      drawSegment(hand, 0, clamp((distance - tailLength) / handLength), .8);
+    });
+    details.setAttribute('opacity', String(.58 * phase(p, .57, .675)));
+    frame = playhead === target ? undefined : requestAnimationFrame(paint);
+    if (!frame) lastTime = undefined;
+  }
+
+  function sync() {
+    const travel = scroller.scrollHeight - scroller.clientHeight;
+    const progress = travel > 0 ? clamp(scroller.scrollTop / travel) : 0;
+    // In reduced motion, scroll and the slider switch between the two stills.
+    target = reduced.matches ? Number(progress >= .5) : progress;
+    const percent = Math.round(progress * 100);
+    slider.value = String(percent);
+    slider.setAttribute('aria-valuetext', percent === 0 ? 'Photo' : percent === 100 ? 'Hands forming a heart' : `${percent}% revealed`);
+    if (!frame) frame = requestAnimationFrame(paint);
+  }
+
+  function resize() {
+    placeLines();
+    sync();
+  }
+
+  scroller.addEventListener('scroll', sync, {passive: true});
+  slider.addEventListener('input', () => {
+    scroller.scrollTop = Number(slider.value) / 100 * (scroller.scrollHeight - scroller.clientHeight);
+  });
+  new ResizeObserver(resize).observe(scene);
+  portrait.addEventListener('change', resize);
+  reduced.addEventListener('change', sync);
+  resize();
+  document.querySelector('.demo').setAttribute('data-ready', '');
+</script>

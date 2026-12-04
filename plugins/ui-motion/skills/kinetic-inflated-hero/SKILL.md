@@ -104,3 +104,13 @@ If available in this skill package, inspect `assets/zine-hero-reference.png` for
 ## Contained Example
 
 If available in the plugin package, inspect `../../examples/contained-ui-motion-demo.html` for a single-file HTML/CSS/JS implementation reference. It measures the hero's text blocks to size letter groups around them, uses the vanilla DialKit adapter for persistent Hero controls and a `Copy component` action, Matter.js bodies for pointer collision, a timed letter pop and synchronized per-letter invisible-word blur/refocus, and a reduced-motion fallback. Its `@font-face` URL points to OT2049 Bold in a sibling Zine checkout for local preview; replace that URL with a licensed font asset in another project. In production React/Next.js work, translate the structure into components, load local fonts with `next/font/local`, and use `opentype.js` plus Matter.js for real OT2049 soft-body glyph deformation when that level of fidelity is required.
+
+## Production Reference
+
+When the user wants the real soft-body glyphs, read `../../examples/zine-hero-src/` if the plugin package has it. It is tryzine.ai's shipping hero:
+
+- `inflated-hero.tsx`: the React `InflatedTypeBox`. One word fills the panel at a time, the nav, copy and CTAs are Matter.js walls, and words cycle with a pop and a blow-in.
+- `inflated-softbody.ts`: `loadOutlines` parses the font with `opentype.js` and turns each glyph's outline into a particle lattice that squashes and recovers like a balloon.
+- `motion.tsx`: the `Magnetic` and `Reveal` helpers the hero imports.
+
+`../../examples/zine-hero-demo.html` runs that code from an esbuild bundle (`zine-hero.js`). The source loads the font from `FONT_BOLD`; point it at a font file the user is licensed to serve.
