@@ -1,10 +1,49 @@
 # UI Motion
 
-Three reusable frontend skills for kinetic hero typography, scroll-driven text reveals and a touch-reactive thermal shader, available for Claude Code and Codex.
+Three reusable frontend skills for kinetic hero typography, scroll-driven text reveals and a touch-reactive thermal shader, available for Claude Code and Codex. Six standalone demos from [my playground](https://adamperlis.com/playground/) are included below.
 
-**[Try the live interactive demo](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/contained-ui-motion-demo.html)** — explore the hero and the scroll reveal, adjust the DialKit controls, and copy a component with your settings.
+Click a preview to open the demo. Try its controls, then [read the source](#playground-demos).
 
-**[Try the thermal finger trail](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/thermal-finger-trail-demo.html)** — drag across the disc, press to ripple, tune every constant in DialKit, and copy it.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/buddy-lab-demo.html"><img src="assets/previews/buddy-lab.gif" width="480" height="360" alt="Buddy's chrome head turns with the pointer above its shadow." /></a><br />
+      <strong>Buddy lab</strong><br />
+      The site's chrome guide: shape, reflections, expressions and voice on dials.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/thermal-finger-trail-demo.html"><img src="assets/previews/thermal-finger-trail.gif" width="480" height="360" alt="A pointer drags green and orange heat across Clicker's thermal disc." /></a><br />
+      <strong>Thermal finger trail</strong><br />
+      Smear the heat like wet paint. Press to send a ripple through it.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/zine-hero-demo.html"><img src="assets/previews/inflated-type.gif" width="480" height="360" alt="Zine's white soft-body letters move and settle on an electric-blue hero." /></a><br />
+      <strong>Inflated type</strong><br />
+      Zine's font-outline physics. Scroll the demo for the blur-to-sharp manifesto.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/clicker-rainbow-demo.html"><img src="assets/previews/rainbow-text.gif" width="480" height="360" alt="Clicker's sentence lights up word by word while its thermal colours rotate." /></a><br />
+      <strong>Rainbow text</strong><br />
+      A sentence writes itself in thermal ink, with one gradient across the words.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/walkie-call-orb-demo.html"><img src="assets/previews/call-orb.gif" width="480" height="360" alt="Walkie's orange call orb swells as the scripted call moves from ringing to speech." /></a><br />
+      <strong>Call orb</strong><br />
+      A heat orb follows the syllables and the speaker in a scripted call.
+    </td>
+    <td width="50%" valign="top">
+      <a href="https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/photo-to-line-drawing-demo.html"><img src="assets/previews/photo-to-line-drawing.gif" width="480" height="360" alt="A photograph is traced into lines that curl into two hands making a heart." /></a><br />
+      <strong>Photo to line drawing</strong><br />
+      Scroll or scrub from a photograph to two hands making a heart.
+    </td>
+  </tr>
+</table>
+
+These are recordings of the running demos. The controls are hidden in the previews; open a demo to tune it. [Capture details](assets/previews/README.md).
 
 ## Install The Pack
 
@@ -36,7 +75,7 @@ It contains three skills:
 
 ## Playground demos
 
-The working code behind every experiment on [adamperlis.com/playground](https://adamperlis.com/playground/), each one a page you can open and a source you can read. They're the same files the site runs.
+Standalone versions of six experiments on [adamperlis.com/playground](https://adamperlis.com/playground/), each with a live demo and readable source. The three installable skills are listed above; Buddy, rainbow text, the call orb and the photo transition are additional examples.
 
 | Demo | Made for | Try it | Source |
 |---|---|---|---|
@@ -82,7 +121,9 @@ Plain language also works in many clients, but explicit examples are clearer whe
 
 This skill helps create a hero that behaves like a kinetic brand object. Use it when a normal SaaS headline plus screenshot would feel too generic.
 
-![Kinetic inflated hero reference](assets/zine-hero-reference.png)
+[![Zine's soft-body letters moving across its electric-blue hero](assets/previews/inflated-type.gif)](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/zine-hero-demo.html)
+
+[Try the production hero](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/zine-hero-demo.html) · [Try the contained example](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/contained-ui-motion-demo.html) · [Static reference](assets/zine-hero-reference.png)
 
 It guides the agent to:
 
@@ -107,7 +148,9 @@ Example prompts:
 
 This skill helps build the calmer section after a loud hero: the product argument becomes readable as the user scrolls.
 
-![Scroll blur manifesto reference](assets/scroll-blur-manifesto-reference.png)
+[![Zine's manifesto resolves from blurred ghost text into sharp words and blue highlights as the page scrolls](assets/previews/scroll-blur-manifesto.gif)](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/zine-hero-demo.html#manifesto)
+
+[Try the scroll reveal](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/zine-hero-demo.html#manifesto) · [Static reference](assets/scroll-blur-manifesto-reference.png)
 
 It guides the agent to:
 
@@ -133,7 +176,7 @@ Example prompts:
 
 A heat-camera field you can touch. Drag a finger across it and the heat is dragged along with you, like a fingertip through wet paint, then it slowly heals. Press, and a ripple pushes the colour outward and briefly heats it. It's the trackpad disc from Clicker, [B150](https://b150.ai)'s app that turns an iPhone into a trackpad. On Clicker's site the disc *is* the product: the place your finger goes.
 
-![Thermal finger trail reference](assets/thermal-finger-trail-reference.png)
+[![A pointer smears Clicker's green and orange thermal field](assets/previews/thermal-finger-trail.gif)](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/thermal-finger-trail-demo.html)
 
 **[Try it](https://adamperlis.github.io/adam-plugins/plugins/ui-motion/examples/thermal-finger-trail-demo.html)** · [view the source](examples/thermal-finger-trail-demo.html)
 
