@@ -16,7 +16,7 @@ description: >
   content gaps, "what should we write about", and query-to-page mapping (App Store
   keywords belong to the keyword-research skill).
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # SEO / AEO / GEO Skill
@@ -184,7 +184,8 @@ One run per agent is directional; repeat before quoting a rate.
 ### 0b. Keyword and question research — decides which pages to build or fix
 Build a **query map**: real queries clustered by intent, the evidence for each, and the one page
 that should answer each cluster. Method and output table: `references/keyword-research.md`.
-Sources, best first: Google Search Console (striking-distance, low-CTR and question queries),
+Sources, best first: Google Search Console (striking-distance, low-CTR, question and
+comparison-intent queries; the comparison regex filter is the fastest commercial win),
 assistant prompts (sub-questions and cited rivals), Google autocomplete, competitor
 sitemaps and headings, community phrasing. Use paid volume APIs only if a key is already set up.
 **Never invent search volumes**: write "no volume data" and rank by the evidence you have.
@@ -212,7 +213,10 @@ Then check that AI crawlers can access content:
 - Pages are server-rendered (not client-only JS) — critical for GEO; AI crawlers have lower tolerance for JS-heavy pages than Googlebot
 - Canonical URLs are correct — no duplicate content confusing the crawler
 - `sitemap.xml` exists and is submitted to Search Console
-- Core Web Vitals are reasonable (page experience signal)
+- Core Web Vitals are reasonable (page experience signal). Judge speed on **mobile PageSpeed
+  Insights**, not a laptop Lighthouse run: Google's lab draws WebGL in software, so a 3D or shader
+  hero can block the main thread for seconds there while scoring 90+ locally. The fix is to keep
+  the main thread free (render in a worker on an `OffscreenCanvas`; checklist → "Page Performance")
 - Semantic HTML: `<article>`, `<main>`, `<header>`, `<nav>`, `<time>` are used correctly
 
 ### 2. Schema Markup
@@ -339,7 +343,7 @@ Based on the citation study, name the 2–3 highest-leverage external channels f
 
 - [Agent readiness](references/agent-readiness.md) covers the local scan, the Is It Agent Ready API, triaging and applying results, public discovery, authenticated workflows and release verification.
 - `scripts/agent-ready.mjs` — local agent-readiness scanner (no dependencies): score and level, `--plan` fix list, `--remote` diff against the hosted scanner, `--site-type content`, `--min-score` and `--min-level` for CI. Publisher policy (Content Signals, blocked training bots) is the `POLICY` block at the top.
-- [Keyword research](references/keyword-research.md) covers Search Console, agent fan-out, autocomplete and competitor sources, intent clustering, the query map and measurement.
+- [Keyword research](references/keyword-research.md) covers Search Console (including the comparison-intent regex filter), agent fan-out, autocomplete and competitor sources, intent clustering, the query map and measurement.
 - `references/schema-patterns.md` — Ready-to-use JSON-LD patterns for Ghost/HBS themes
 - `references/audit-checklist.md` — Systematic checklist for a full SEO/AEO/GEO audit
 - `references/feed-insights.md` — Bundled snapshot of distilled insights (offline fallback; the live copy is fetched in Step 1)

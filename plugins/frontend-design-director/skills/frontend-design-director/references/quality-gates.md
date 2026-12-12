@@ -75,6 +75,7 @@ Claims such as “better than the default skill” require a matched evaluation.
 - Text and controls meet contrast expectations.
 - Images have useful alternatives; decorative media is ignored appropriately.
 - Hero media does not destroy LCP; layout is stable; non-critical effects are deferred.
+- Mobile PageSpeed Insights (Google's servers, not only local Lighthouse) shows Total Blocking Time under 200 ms. WebGL is drawn in software there, so any canvas or Three.js scene renders in a worker on an `OffscreenCanvas` or is measured and simplified on mobile (see [shader-backed-ui.md](shader-backed-ui.md)).
 
 ## Originality
 

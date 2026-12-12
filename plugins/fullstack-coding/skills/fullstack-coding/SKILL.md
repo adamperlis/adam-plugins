@@ -255,6 +255,10 @@ Performance work is about measuring, then fixing. Never optimize without profili
 - Memoize expensive computations (but profile first; unnecessary memoization adds complexity)
 - Virtualize long lists (render only what's visible)
 
+**Protect the main thread:**
+- Long tasks on the main thread are what Total Blocking Time and INP measure. Move heavy, non-DOM work into a Web Worker: parsing large data, image decoding, search indexing, and especially WebGL. A WebGL scene renders in a worker on an `OffscreenCanvas` (`canvas.transferControlToOffscreen()`), with its frame loop and texture decoding there, and its 3D library imported only by the worker.
+- Measure public pages on **mobile PageSpeed Insights**, not only Lighthouse on your own machine. PageSpeed runs on Google's servers with a throttled mobile profile and software-rendered WebGL, so a page that scores 90+ locally can score 60 there. Google indexes the mobile version, and that is the number clients check.
+
 ### Backend Performance
 
 **Database is usually the bottleneck:**

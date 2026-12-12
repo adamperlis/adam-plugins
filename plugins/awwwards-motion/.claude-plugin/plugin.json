@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "awwwards-motion",
   "description": "Build Awwwards-quality web experiences with spring physics, GLSL shaders, R3F, post-processing, and interactive motion.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Adam Perlis"
   },
