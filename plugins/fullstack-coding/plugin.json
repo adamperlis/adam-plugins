@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fullstack-coding",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Systematic full-stack web development guidance for architecture, debugging, quality, testing, security, and deployment.",
   "author": {
     "name": "Adam Perlis",

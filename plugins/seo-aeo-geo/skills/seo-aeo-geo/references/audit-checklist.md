@@ -11,6 +11,7 @@ content advice makes sense.
 ## Layer 0: Research
 
 - [ ] Query map built (`keyword-research.md`): clusters, intent, evidence with source and date, one target page each, no invented volumes
+- [ ] Search Console comparison-intent filter pulled (`keyword-research.md` → "Comparison-intent filter"); high-impression, low-click rows mapped to the page that already ranks, with the comparison, pricing, alternatives or review section it lacks
 - [ ] Local scan run with `scripts/agent-ready.mjs` (works on localhost and previews); blocked bots, fetch-as-agent and soft-404 findings recorded
 - [ ] Is It Agent Ready scanned through the API, All Checks and Content Site, JSON kept as the baseline (`agent-readiness.md`)
 - [ ] Every failing check triaged (fix now, fix only if real, out of scope) before any change; rescanned with the same profile after release
@@ -36,7 +37,10 @@ content advice makes sense.
 - [ ] 404 pages return actual 404 status (not soft 404 with 200 status)
 
 ### Page Performance
-- [ ] Core Web Vitals: LCP < 2.5s, CLS < 0.1, INP < 200ms (check Search Console)
+- [ ] Core Web Vitals: LCP < 2.5s, CLS < 0.1, INP < 200ms (check Search Console; this is real-user field data, the part ranking uses)
+- [ ] **Mobile** PageSpeed Insights run on the key templates (home, pricing, top landing pages), not only Lighthouse on a laptop. PageSpeed runs Lighthouse on Google's servers with a throttled mobile profile and draws WebGL in software, so a 3D or shader hero that costs nothing locally can add seconds of blocking time there. Google indexes the mobile version, and clients judge the site by this number
+- [ ] Total Blocking Time in that mobile run is under 200 ms; if not, open the long tasks in the report and name the script behind each
+- [ ] Heavy main-thread work is moved off it: WebGL scenes and their frame loop render in a Web Worker on an `OffscreenCanvas`, the 3D library is imported only by the worker (never by the page bundle), and textures are fetched and decoded in the worker
 - [ ] Images have explicit `width` and `height` attributes to prevent layout shift
 - [ ] Above-the-fold images use `loading="eager"`, below-the-fold use `loading="lazy"`
 - [ ] Fonts use `font-display: swap` to prevent render-blocking

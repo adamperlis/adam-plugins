@@ -41,6 +41,8 @@ Name the scene's job, UI focal point, chosen shader parameters, and why a CSS tr
 
 Under reduced motion, prefer the CSS fallback or one static frame. Continuous nonessential motion needs an accessible pause. Keep paused preference stable through tab changes. On mobile, simplify or remove the shader if it harms input responsiveness, legibility, battery, or thermals. A desktop screenshot does not establish phone GPU performance.
 
+Keep GPU work off the main thread on any page that has to rank. PageSpeed Insights runs Lighthouse on Google's servers, where WebGL is drawn in software; there the main thread waits on the renderer, so a scene that is free on a laptop can add seconds of Total Blocking Time and pull the mobile score down. For a Three.js scene you own: render it in a module worker on an `OffscreenCanvas` (`canvas.transferControlToOffscreen()`), run the frame loop there, import Three.js only in the worker so the page never parses it, fetch and decode textures there (`ImageBitmapLoader`, since `TextureLoader` needs the DOM), and use plain Three.js rather than React Three Fiber so the worker does not also carry React. A third-party runtime that cannot move to a worker gets a smaller pixel budget or its static frame on mobile instead. Judge the result on mobile PageSpeed, not a local Lighthouse run, and record Total Blocking Time before and after.
+
 Test: rendered shader, fallback, pause/resume, reduced motion, context failure, offscreen return, and legibility with the actual UI. Record unverified paths honestly. Never claim all those paths are tested because the guards exist in code.
 
 ## Visibility is part of the composition

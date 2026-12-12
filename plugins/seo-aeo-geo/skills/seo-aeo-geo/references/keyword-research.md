@@ -20,9 +20,34 @@ What people already typed before seeing this site. Use the Performance report (S
 Pull these lists:
 - **Striking distance:** average position 5 to 20 with real impressions. The cheapest wins; the page already ranks and needs better coverage of that query.
 - **Low CTR, high impressions:** the title and description do not match what the query asks.
-- **Question queries:** filter for `how`, `what`, `why`, `can`, `best`, `vs`, `alternative`, `cost`, `price`. These are the AEO targets.
+- **Question queries:** filter for `how`, `what`, `why`, `can`, `best`, `cost`, `price`. These are the AEO targets. Comparison words (`vs`, `alternative` and the rest) get their own filter, below.
 - **Query to page mismatches:** one query spread over several URLs (cannibalization), or a query landing on a page that does not answer it.
 - **AI Overviews / AI Mode:** check the search appearance filters for AI surfaces where they are available.
+- **Comparison and alternative queries:** the buying-stage searches. Pull them with the regex filter below; they are usually the highest-value rows in the map.
+
+#### Comparison-intent filter
+
+People who search "X vs Y", "X alternatives" or "switch from X" are close to choosing. Search Console shows which of these the site already gets impressions for, so the fastest win is usually a section on a page that already ranks, not a new page.
+
+1. Performance, Search results. Pick the longest date range that still reflects the current site (3 to 16 months).
+2. Add filter, Query, Custom (regex), "Matches regex", and paste:
+
+   ```
+   \b(vs|versus|compare[sd]?|comparing|comparisons?|alternatives?|competitors?|instead of|replacements?|better than|differences? between|switch(ing)? (from|to)|substitutes?|similar to|equivalent to)\b
+   ```
+
+   Through the API, send the same pattern as a `dimensionFilterGroups` filter on `query` with operator `includingRegex`. Search Console regex is RE2, so lookaheads and backreferences are not available; this pattern needs neither. If the category is price-led, add pricing and review words inside the outer parentheses for the same play, for example `|pric(e|es|ing)|cost|cheap(er|est)?|reviews?|worth it`.
+3. Turn on Impressions, Clicks, CTR and Position, then sort by impressions. The rows to act on have **high impressions and few clicks**: the page shows up, but the snippet or the page does not answer the comparison.
+4. Open the Pages tab for each of those queries to see which URL ranks for it. Keep that URL; do not start a new page for the same intent.
+5. Add the exact section the searcher wants to that page, written to be lifted on its own:
+   - **vs query:** a short verdict sentence first ("X suits A; Y suits B"), then a comparison table with real, current facts for both sides.
+   - **alternatives / instead of / switch from:** who should switch and why, the honest trade-offs, and how to move over.
+   - **price or cost:** the actual numbers in plain HTML text, not only behind a toggle.
+   - **review or "is X worth it":** a direct answer, the evidence behind it, and who it is not for.
+   Put the comparison words in an H2 that matches the query, and update the title and meta description only if the new section changes what the page is about.
+6. Re-pull the same filtered report 4 to 8 weeks after the change ships and compare clicks and CTR for those rows.
+
+Facts about rivals in a comparison must be checked at the rival's own site on the day you write them, with the date noted; a wrong competitor price is worse than no table. A comparison section on a page that ranks also feeds AEO: assistants that retrieve through classic search (ChatGPT in particular) can only cite what ranks, and a self-contained verdict plus table is the easiest thing for them to lift.
 
 New site with no data: skip to the sources below and say the map is unvalidated until Search Console has a few weeks of data.
 

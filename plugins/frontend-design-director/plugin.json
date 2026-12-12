@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "frontend-design-director",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Route, design, build, and critique distinctive marketing sites using archetype-specific frontend direction.",
   "author": {
     "name": "Adam Perlis",
