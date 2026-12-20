@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "frontend-design-director",
-  "version": "0.1.0",
-  "description": "Route, design, build, and critique distinctive marketing sites using archetype-specific frontend direction.",
+  "version": "0.10.0",
+  "description": "Frontend design without AI slop: a fixed grid, radius and type system, a quality gate against generic defaults, Emil Kowalski's design-engineering skills, and a curated component library catalog. Builds on Tailwind, shadcn and Radix.",
   "author": {
     "name": "Adam Perlis",
     "url": "https://github.com/adamperlis"
@@ -13,17 +13,20 @@
   "keywords": [
     "frontend",
     "design",
-    "marketing-sites",
-    "landing-pages",
     "ui",
-    "motion"
+    "anti-slop",
+    "design-system",
+    "typography",
+    "motion",
+    "tailwind",
+    "shadcn"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Frontend Design Director",
-        "shortDescription": "Route, design, build, and critique distinctive marketing sites using archetype-specific...",
-        "longDescription": "Route, design, build, and critique distinctive marketing sites using archetype-specific frontend direction.",
+        "shortDescription": "Frontend design without AI slop, on Tailwind, shadcn and Radix.",
+        "longDescription": "Frontend design without AI slop: a fixed grid, radius and type system, a quality gate against generic defaults, Emil Kowalski's design-engineering skills, and a curated component library catalog. Builds on Tailwind, shadcn and Radix.",
         "developerName": "Adam Perlis",
         "category": "Design",
         "capabilities": [

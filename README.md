@@ -28,7 +28,7 @@ Then open the Plugins Directory and install the plugin bundles you want from the
 | Plugin | Skills | What it does |
 |---|---:|---|
 | [`gaia-brand`](plugins/gaia-brand/README.md) | 1 | Gaia Baby Tracker's actual themes, typography, illustrations, motion, and voice. MIT instructions; reserved brand assets. |
-| `frontend-design-director` | 1 | Routes marketing/frontend work by site archetype, then applies evidence-backed composition, motion, typography, and quality gates. |
+| `frontend-design-director` | 21 | Anti-slop frontend design on Tailwind, shadcn and Radix: a fixed grid and type system, a quality gate, a library catalog, and Emil Kowalski's design-engineering skills. |
 | `ui-motion` | 3 | Kinetic typography heroes, scroll-linked blur manifesto transitions, and a finger-smeared thermal shader field. |
 | [`companion-bot`](plugins/companion-bot/README.md) | 1 | A furry 3D companion for your web app: a drop-in `<companion-bot>` element with moods and expressions, plus a customizer users can restyle it with. [Live demo](https://adamperlis.github.io/adam-plugins/plugins/companion-bot/examples/companion-bot-demo.html). |
 | `design-constraints` | 1 | Designs UI with explicit spatial and typographic constraints instead of letting the model guess. |
@@ -52,7 +52,7 @@ Plain language also works in many clients, but explicit invocation is clearest w
 
 ## Frontend Design Director
 
-Use this for substantial marketing sites, landing pages, product frontends, launch pages, and design critiques where the page needs a point of view rather than generic polish.
+Use this for marketing sites, landing pages, portfolios, product frontends and design critiques. It keeps an existing design system, supplies a strict grid and type system where there is none, and removes generic AI-design defaults. The plugin also carries Emil Kowalski's motion and design-engineering skills.
 
 > /frontend-design-director design a marketing homepage for a developer tool. Preserve the product UI, but rethink the narrative and section structure.
 
