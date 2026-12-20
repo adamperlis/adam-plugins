@@ -1,4 +1,4 @@
 interface:
   display_name: "Frontend Design Director"
-  short_description: "Route and design polished sites by category"
-  default_prompt: "Design or improve this website using the most appropriate archetype, evidence patterns, and quality gates."
+  short_description: "Design frontends without AI slop"
+  default_prompt: "Design or improve this interface: name the type of design (portfolio, studio, SaaS landing page, product UI, mobile app, shop, editorial or launch page) and follow its card, study three or four reference sites of that type from the saved design library or Godly's current list, write a direction from the product's own world and prove it on one built first screen with a fresh-eyes critique before building the rest, give each page one dominant element and show the real work large, apply the default grid, type and color system where there is none, compare the result with the references and get a fresh-eyes critique, and build on Tailwind, shadcn and Radix."

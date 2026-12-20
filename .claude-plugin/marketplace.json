@@ -15,7 +15,7 @@
     },
     {
       "name": "frontend-design-director",
-      "description": "Route, design, build, and critique distinctive marketing sites using archetype-specific frontend direction.",
+      "description": "Frontend design without AI slop: a fixed grid, radius and type system, a quality gate against generic defaults, Emil Kowalski's design-engineering skills, and a curated component library catalog. Builds on Tailwind, shadcn and Radix.",
       "source": "./plugins/frontend-design-director",
       "category": "design"
     },
