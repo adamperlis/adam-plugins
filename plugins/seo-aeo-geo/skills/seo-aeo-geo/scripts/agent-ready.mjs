@@ -311,10 +311,18 @@ async function scan() {
   d.webMcp = /modelContext\s*\.\s*registerTool|<form[^>]+\btoolname\s*=/i.test(home.text)
     ? result('pass', 'WebMCP tools declared in the served HTML')
     : result('unableToCheck', 'No WebMCP tools in the served HTML. Tools registered by a script only show in a browser, so use --remote for this check');
-  const poppy = parseJson(await get('/.well-known/poppy.json'));
-  d.personalAgentProtocol = poppy
-    ? result('pass', 'Personal Agent Protocol manifest found')
-    : result('fail', 'No Personal Agent Protocol manifest (informational)');
+  // Poppy 1.0 section 3.1: version, organization, and at least one of agent, apis or web.
+  const poppyResponse = await get('/.well-known/poppy.json');
+  const poppy = parseJson(poppyResponse);
+  const poppyHost = new URL(poppyResponse.finalUrl || origin).host;
+  const poppyDomain = poppy?.organization?.domain;
+  d.personalAgentProtocol = !poppy
+    ? result('fail', 'No Personal Agent Protocol manifest (informational)')
+    : !(poppy.protocol_version && poppy.organization?.name && poppyDomain && (poppy.agent || poppy.apis || poppy.web))
+      ? result('fail', '/.well-known/poppy.json exists but is missing required fields (informational)')
+      : result('pass', String(poppyDomain).toLowerCase() === poppyHost.toLowerCase()
+          ? 'Personal Agent Protocol manifest found'
+          : `Personal Agent Protocol manifest found, but organization.domain is ${poppyDomain} and this host is ${poppyHost}. Agents discard it unless they match (expected on a preview)`);
 
   // Beyond the hosted scanner
   const botAccess = robotsOk

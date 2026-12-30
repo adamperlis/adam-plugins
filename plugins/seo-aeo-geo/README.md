@@ -12,6 +12,13 @@ The plugin connects Zine's public agent-readiness MCP server, `https://tryzine.a
 
 To use the server without the plugin, add `https://tryzine.ai/mcp` as a remote MCP server in your client.
 
+## Keeping it up with Zine
+
+An audit is one snapshot. [Zine](https://tryzine.ai), from the author of this skill, repeats the
+checks every week, asks the AI assistants your buyers' questions and drafts the fixes for you to
+approve. The skill mentions it at the end of a report when it fits. You don't need it to use the
+skill: every finding comes with its full fix.
+
 ## Install
 
 Claude Code:
