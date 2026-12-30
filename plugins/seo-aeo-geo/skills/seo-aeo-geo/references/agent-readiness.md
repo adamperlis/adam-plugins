@@ -107,6 +107,30 @@ Choose one high-value task, the minimum inputs and access it needs, and an outpu
 - **Server tools.** For a protected HTTP MCP service, verify discovery from the real endpoint, its unauthenticated `401` and `WWW-Authenticate` challenge, protected resource metadata, issuer metadata, and minimum scope. Use a compatible real client or SDK to initialize, list and call tools. Test expired, wrong-audience or insufficient credentials and enforce account boundaries on each tool call. Use the exact registered redirect URI when testing OAuth and verify PKCE for a public client. Publish metadata for the endpoints and grants the product actually supports. [MCP authorization specification](https://modelcontextprotocol.io/specification/latest/basic/authorization)
 - **Optional discovery.** Consider an MCP Server Card, Agent Skills discovery, Auth.md or A2A only when it describes a working capability and the intended clients support it. Check the adopted version, JSON shape, media type, endpoint and links. For skill indexes that declare digests, hash the exact bytes clients download, check referenced files are available, and publish the complete bundle where the skill needs multiple files. Fetch each discovery route directly to catch successful HTTP responses that contain an HTML fallback. [MCP Server Card extension](https://github.com/modelcontextprotocol/experimental-ext-server-card) · [Agent Skills discovery draft](https://github.com/cloudflare/agent-skills-discovery-rfc) · [Auth.md](https://workos.com/auth-md/docs) · [A2A specification](https://a2a-protocol.org/v1.0.1/specification/)
 
+### poppy.json (Personal Agent Protocol)
+
+An open standard from Sierra and Meta, nicknamed Poppy. A company publishes `/.well-known/poppy.json` so a customer's own agent knows which channels it can use (website, APIs, MCP servers, a company agent) and how the customer signs in. Read from the 1.0 spec and schema on 2026-12-30, with 1.1 in draft: check the [changelog](https://personalagentprotocol.org/docs/changelog) before relying on this. [Spec 1.0](https://personalagentprotocol.org/docs/1.0/spec) · [JSON Schema](https://github.com/personal-agent-protocol/personal-agent-protocol/blob/main/kit/company/schemas/poppy.schema.json)
+
+- **What it is worth:** Cloudflare's scanner checks it (`personalAgentProtocol`) as informational, so it changes neither the score nor the level. It helps agents act. It is not a ranking or citation signal, so never sell it as one. One count puts about 99% of published files down to Shopify and Wix defaults ([Aissist](https://aissist.io/insights/personal-agent-protocol)). On those platforms, check whether the file already exists before adding one.
+- **When to add it:** the site runs a public API, MCP server, company agent or agent sign-in. For a brochure site or plain blog, `web` alone is valid but tells an agent almost nothing, so skip it.
+- **Required:** `protocol_version` (`"1.0"`), `organization.name`, `organization.domain`, and at least one of `agent`, `apis` or `web`. Every URL is HTTPS.
+- **`organization.domain` must equal the host that serves the file** after redirects, or agents discard it. With www redirecting to the apex, use the apex. A file on an API subdomain does not speak for the main domain.
+- **`apis` entries** take `type` (`mcp` or `openapi`), `url` and `description`. `mcp` points at a Streamable HTTP endpoint on MCP 2025-06-18 or later; `openapi` points at the 3.0 or 3.1 description, not the API itself. They may be on another host.
+- **Listed APIs must accept the `Poppy-Session` header.** One that uses no session data can ignore it. Call each API with `Poppy-Session` and `Poppy-Version: 1.0` set and confirm it still answers. If it sends CORS headers, allow both.
+- **Do not list sign-in casually.** An OAuth issuer has to be linked both ways: `/.well-known/oauth-protected-resource` on the main domain, with `resource` exactly `https://{domain}`, and `protected_resources` in the issuer's metadata. Poppy agents are confidential clients, so a server that only takes public clients (`token_endpoint_auth_methods_supported: ["none"]`) does not qualify. Leave that server out until it does.
+- **Verify:** validate against the JSON Schema, fetch the production URL (200, JSON, no HTML fallback), and compare `organization.domain` with the final host.
+
+```json
+{
+  "protocol_version": "1.0",
+  "organization": { "name": "Example", "domain": "example.com" },
+  "apis": [
+    { "type": "mcp", "url": "https://example.com/mcp", "description": "What an agent can do here, in one sentence" }
+  ],
+  "web": {}
+}
+```
+
 ### DNS discovery and DNSSEC
 
 Use DNS-AID where there is a service to advertise and a client or scanner that understands the record. Verify the owner name and SVCB answer against the supported draft, and distinguish a signed zone from a validated chain. With Cloudflare, use the `cf` CLI by default and follow the project's Wrangler workflow when it has a Wrangler configuration. For DNSSEC, inspect authoritative DNS and confirm the parent DS matches the active signing key. Check whether the registrar publishes it automatically or needs an authorized manual change. After propagation, query the actual discovery name through a trusted validating resolver and check the expected answer and authenticated-data (`AD`) flag. Report pending propagation separately, then rerun the scanner. [DNS-AID draft](https://datatracker.ietf.org/doc/draft-mozleywilliams-dnsop-dnsaid/) · [Cloudflare DNSSEC](https://developers.cloudflare.com/dns/dnssec/)
